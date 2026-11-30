@@ -32,12 +32,19 @@ class AlsaAudioSource(AVSource):
         )
 
     def build_audioport(self):
+        # Follow the voctocore clock instead of the sound-card clock so this
+        # source does not drift against the other mixer inputs. ``resample``
+        # makes the source continuously resample to the pipeline clock.
         return """alsasrc
                     name=alsaaudiosrc-{name}
                     device={device}
+                    provide-clock={provide_clock}
+                    slave-method={slave_method}
                   ! audioconvert
                   ! audioresample
                 """.format(
             device=self.device,
             name=self.name,
+            provide_clock='true' if Config.getAudioProvideClock(self.name) else 'false',
+            slave_method=Config.getAudioSlaveMethod(self.name),
         )

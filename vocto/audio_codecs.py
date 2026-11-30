@@ -66,7 +66,9 @@ def construct_audio_encoder_pipeline(config: VocConfigParser, section: str) -> s
     pipeline = ""
     if encoder in encoders:
         pipeline += """! audioconvert
-                           {mixmatrix} ! {encoder} ! {acaps}
+                           {mixmatrix}
+                           ! audioresample
+                           ! {encoder} ! {acaps}
                     """.format(mixmatrix=create_mixmatrix(config.getAudioChannels(),
                                                           config.get_sink_audio_channels(section),
                                                           config.get_sink_audio_map(section)),
