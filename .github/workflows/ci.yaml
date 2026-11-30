@@ -40,11 +40,14 @@ jobs:
       - name: Set up python
         uses: actions/setup-python@v6
         with:
-          python-version-file: 'pyproject.toml'
+          # Pin to the Python version used in production. Resolving
+          # requires-python from pyproject.toml picked the newest stable
+          # release, which broke the numpy<2.0/scipy wheels.
+          python-version: '3.13'
 
       - name: Install project dependencies
         run: |
-          uv -v venv --system-site-packages
+          uv -v venv --system-site-packages --python 3.13
           uv -v pip install -r pyproject.toml
           uv -v sync --dev
 
