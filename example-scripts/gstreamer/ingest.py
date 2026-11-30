@@ -132,12 +132,16 @@ def mk_audio_src(args, audiocaps):
 
     elif args.audio_source == 'pulse':
         audio_src = """
-            pulsesrc {audio_device} name=audiosrc !
+            pulsesrc {audio_device} name=audiosrc
+                provide-clock=false
+                slave-method=resample !
         """.format(audio_device=audio_device)
 
     elif args.audio_source == 'alsa':
         audio_src = """
-            alsasrc {audio_device} name=audiosrc !
+            alsasrc {audio_device} name=audiosrc
+                provide-clock=false
+                slave-method=resample !
         """.format(audio_device=audio_device)
 
     elif args.audio_source == 'blackmagichdmi':

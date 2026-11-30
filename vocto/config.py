@@ -147,6 +147,31 @@ class VocConfigParser(ConfigParser):
     def getAlsaAudioDevice(self, source) -> str:
         return self.get('source.{}'.format(source), 'device', fallback='hw:0')
 
+    def getAudioProvideClock(self, source) -> bool:
+        """Whether a live capture source should provide the pipeline clock.
+
+        Returning False makes the source follow the pipeline clock (the
+        voctocore system clock) instead of its own sound-card clock. Combined
+        with ``slave_method = resample`` this compensates for sample-clock
+        drift between sources.
+        """
+        return self.getboolean('source.{}'.format(source), 'provide_clock', fallback=False)
+
+    def getAudioSlaveMethod(self, source) -> str:
+        """How a live capture source follows the pipeline clock.
+
+        Only used when ``provide_clock`` is false. ``resample`` continuously
+        resamples the captured audio to the pipeline clock, which is what we
+        want for a mixer with sources on independent clocks.
+        """
+        method = self.get('source.{}'.format(source), 'slave_method', fallback='resample')
+        if method not in ('resample', 'skew', 're-timestamp', 'none'):
+            self.log.warning(
+                "Invalid slave_method '%s' for source %s, falling back to 'resample'",
+                method, source)
+            return 'resample'
+        return method
+
     def getV4l2Device(self, source) -> str:
         return self.get('source.{}'.format(source), 'device', fallback='/dev/video0')
 
@@ -413,6 +438,24 @@ class VocConfigParser(ConfigParser):
             return self.get('mix', 'audiocaps')
         else:
             return "audio/x-raw,format=S16LE,channels=2,layout=interleaved,rate=48000"
+
+    def getAudioResample(self) -> bool:
+        """Resample every source to the mix rate before it reaches the mixer.
+
+        ``audiomixer`` does not convert the sample rate; it requires all pads
+        to already be at the output rate. Resampling in the source branch also
+        lets sources with a different native rate participate in the mix.
+        """
+        return self.getboolean('mix', 'audio_resample', fallback=True)
+
+    def getAudioRateControl(self) -> bool:
+        """Insert ``audiorate`` before the mixer to smooth timestamp jitter.
+
+        ``audiorate`` drops/duplicates samples so the stream stays continuous.
+        It is a safety net, not a substitute for proper clock slaving: it
+        cannot compensate long-term drift on its own.
+        """
+        return self.getboolean('mix', 'audio_rate_control', fallback=True)
 
     def getVideoCaps(self, section='mix') -> str:
         if self.has_option(section, 'videocaps'):

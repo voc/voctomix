@@ -32,11 +32,19 @@ class PulseAudioSource(AVSource):
         )
 
     def build_audioport(self):
-        # a volume of 0.126 is ~18dBFS
+        # Follow the voctocore clock instead of the PulseAudio clock so this
+        # source does not drift against the other mixer inputs. ``resample``
+        # makes the source continuously resample to the pipeline clock.
         return """pulsesrc
                     name=pulseaudiosrc-{name}
                     device={device}
-                    client-name=voc2mix""".format(
+                    client-name=voc2mix
+                    provide-clock={provide_clock}
+                    slave-method={slave_method}
+                  ! audioconvert
+                  ! audioresample""".format(
             device=self.device,
             name=self.name,
+            provide_clock='true' if Config.getAudioProvideClock(self.name) else 'false',
+            slave_method=Config.getAudioSlaveMethod(self.name),
         )
