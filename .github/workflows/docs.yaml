@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - 'doc/**'
+      - 'voctocore/images/**'
+      - 'voctogui/doc/images/**'
       - 'pyproject.toml'
       - '.github/workflows/docs.yaml'
   pull_request:
@@ -13,6 +15,8 @@ on:
       - main
     paths:
       - 'doc/**'
+      - 'voctocore/images/**'
+      - 'voctogui/doc/images/**'
       - 'pyproject.toml'
       - '.github/workflows/docs.yaml'
 
