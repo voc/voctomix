@@ -1,13 +1,12 @@
 import logging
 import sys
 
-from gi.repository import Gst, Gdk
+from gi.repository import Gst
 
 from voctogui.lib.args import Args
 from voctogui.lib.config import Config
 from voctogui.lib.clock import Clock
 
-from vocto.port import Port
 from vocto.debug import gst_generate_dot
 from vocto.pretty import pretty
 

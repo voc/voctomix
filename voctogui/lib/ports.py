@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 import logging
-import os
 import json
-from gi.repository import Gtk, Gst, GLib
+from gi.repository import GLib
 
 from voctogui.lib.config import Config
-from voctogui.lib.uibuilder import UiBuilder
 import voctogui.lib.connection as Connection
 from vocto.port import Port
 

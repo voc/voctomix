@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-import logging
 
 from gi.repository import Gst, GObject
 import socket

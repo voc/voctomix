@@ -1,4 +1,3 @@
-from unittest.mock import PropertyMock
 
 import mock
 from mock import MagicMock

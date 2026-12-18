@@ -1,7 +1,7 @@
 import math
 import cairo
 
-from gi.repository import Gtk, GLib
+from gi.repository import Gtk
 
 
 class AudioLevelDisplay(Gtk.DrawingArea):

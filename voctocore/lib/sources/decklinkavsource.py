@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-import logging
-import re
 
 from voctocore.lib.config import Config
 from voctocore.lib.sources.avsource import AVSource

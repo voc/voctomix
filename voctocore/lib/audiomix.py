@@ -4,7 +4,6 @@ from gi.repository import Gst
 
 from vocto.audio_streams import AudioStreams
 from voctocore.lib.config import Config
-from voctocore.lib.errors.configuration_error import ConfigurationError
 from voctocore.lib.args import Args
 from voctocore.lib.avnode import AVNode
 

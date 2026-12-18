@@ -2,11 +2,9 @@
 import logging
 import re
 
-from gi.repository import Gst
 
 from voctocore.lib.avnode import AVNode
 from voctocore.lib.config import Config
-from voctocore.lib.clock import Clock
 from voctocore.lib.args import Args
 
 from typing import Optional

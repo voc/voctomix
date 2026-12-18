@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 import logging
-import os
-import time
 from re import match
 
 import voctogui.lib.connection as Connection
-from gi.repository import GLib, Gtk
+from gi.repository import Gtk
 from voctogui.lib.config import Config
 from voctogui.lib.toolbar.buttons import Buttons
 

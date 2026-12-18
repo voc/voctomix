@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
-import os
 import logging
 
 from gi.repository import Gtk
 import voctogui.lib.connection as Connection
 
 from voctogui.lib.config import Config
-from voctogui.lib.uibuilder import UiBuilder
 from voctogui.lib.toolbar.widgets import Widgets
-from datetime import datetime, timedelta
 from vocto.command_helpers import quote, dequote, str2bool
 
 class OverlayToolbarController(object):
@@ -112,7 +109,7 @@ class OverlayToolbarController(object):
         # tell log about new overlay
         self.log.info("overlay is '%s'", overlay)
         # enable 'INSERT' button if there is a selection
-        self.insert.set_sensitive(not self.inserts.get_active_iter() is None)
+        self.insert.set_sensitive(self.inserts.get_active_iter() is not None)
 
     def on_overlays(self, overlays=None):
         if overlays is None:

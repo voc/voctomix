@@ -56,7 +56,7 @@ class ControlServer(TCPMultiConnection):
                         close_after = True
                         break
 
-                except UnicodeDecodeError as e:
+                except UnicodeDecodeError:
                     continue
         except BlockingIOError:
             pass
@@ -123,7 +123,7 @@ class ControlServer(TCPMultiConnection):
                 raise KeyError()
 
             command_function = self.commands.__class__.__dict__[command]
-        except KeyError as e:
+        except KeyError:
             self.log.info("Received unknown command %s", command)
             response = "error unknown command %s\n" % command
 
@@ -179,7 +179,7 @@ class ControlServer(TCPMultiConnection):
         self.log.info("Responding message '%s'", message.strip())
         try:
             conn.send(message.encode())
-        except Exception as e:
+        except Exception:
             self.log.warning("Failed to send message '%s'", message.encode(), exc_info=True)
 
         return True

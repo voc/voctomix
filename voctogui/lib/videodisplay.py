@@ -7,7 +7,6 @@ from voctogui.lib.args import Args
 from voctogui.lib.config import Config
 from voctogui.lib.clock import Clock
 
-from vocto.port import Port
 from vocto.debug import gst_generate_dot
 from vocto.pretty import pretty
 from vocto.video_codecs import construct_video_decoder_pipeline

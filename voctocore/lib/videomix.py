@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 import logging
 
-from configparser import NoOptionError
-from enum import Enum, unique
 import gi
 gi.require_version('GstController', '1.0')
 from gi.repository import Gst
@@ -320,9 +318,9 @@ class VideoMix(AVNode):
             # report unknown elements of the target scene
             if not newComposite:
                 self.log.error("Unknown composite '%s'", newCompositeName)
-            if not newA in self.sources:
+            if newA not in self.sources:
                 self.log.error("Unknown source '%s'", newA)
-            if not newB in self.sources:
+            if newB not in self.sources:
                 self.log.error("Unknown source '%s'", newB)
 
         # remember scene we've set

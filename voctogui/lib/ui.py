@@ -1,11 +1,10 @@
 import logging
-from gi.repository import Gtk, Gdk
+from gi.repository import Gtk
 
 from voctogui.lib.config import Config
 from voctogui.lib.uibuilder import UiBuilder
 
 from voctogui.lib.videodisplay import VideoDisplay
-from voctogui.lib.audioleveldisplay import AudioLevelDisplay
 from voctogui.lib.audiodisplay import AudioDisplay
 from voctogui.lib.videopreviews import VideoPreviewsController
 from voctogui.lib.queues import QueuesWindowController
@@ -18,7 +17,6 @@ from voctogui.lib.toolbar.overlay import OverlayToolbarController
 from voctogui.lib.toolbar.blinder import BlinderToolbarController
 from voctogui.lib.toolbar.misc import MiscToolbarController
 
-from voctogui.lib.studioclock import StudioClock
 
 from vocto.port import Port
 

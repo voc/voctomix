@@ -2,7 +2,6 @@
 import datetime
 import logging
 
-import gi
 from gi.repository import Gst
 from voctocore.lib.args import Args
 from voctocore.lib.config import Config

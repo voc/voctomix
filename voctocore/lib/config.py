@@ -6,7 +6,7 @@ import os.path
 import re
 import sys
 from configparser import DuplicateSectionError
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -307,7 +307,7 @@ class VoctocoreConfigParser(VocConfigParser):
         if self.getOverlayFile():
             # append this file if not already in list
             name = self.getOverlayNameFromFilePath(self.getOverlayFile())
-            if not name in inserts and name is not None:
+            if name not in inserts and name is not None:
                 inserts += [name]
         # make a list of inserts with existing image files
         valid: list[str] = []

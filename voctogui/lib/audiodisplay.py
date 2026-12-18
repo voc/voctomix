@@ -3,13 +3,11 @@ import logging
 import os
 import json
 import math
-from configparser import NoOptionError
 
-from gi.repository import Gtk, Gdk, GObject
+from gi.repository import Gtk, GObject
 import voctogui.lib.connection as Connection
 
 from voctogui.lib.config import Config
-from vocto.port import Port
 
 class AudioDisplay(object):
 

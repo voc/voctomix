@@ -1,18 +1,14 @@
 #!/usr/bin/env python3
 import logging
-import json
-import math
 import os
-from configparser import NoOptionError
 
-from gi.repository import Gtk, Gdk, GObject
+from gi.repository import Gtk, Gdk
 from voctogui.lib.videodisplay import VideoDisplay
 from voctogui.lib.audioonlydisplay import AudioOnlyDisplay
 from voctogui.lib.audiodisplay import AudioDisplay
 import voctogui.lib.connection as Connection
 
 from voctogui.lib.config import Config
-from vocto.port import Port
 
 
 class VideoPreviewsController(object):

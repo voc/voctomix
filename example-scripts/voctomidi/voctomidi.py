@@ -3,7 +3,6 @@ import argparse
 import atexit
 import socket
 import sys
-import time
 from rtmidi.midiutil import open_midiport
 
 from lib.config import get_config

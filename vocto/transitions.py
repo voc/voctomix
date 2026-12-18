@@ -7,7 +7,6 @@ from vocto.frame import Frame, L, R, T, B, X, Y
 import math
 import numpy as np
 # for cloning objects
-import copy
 
 from typing import Optional, Generator, overload
 

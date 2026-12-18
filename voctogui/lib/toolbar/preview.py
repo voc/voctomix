@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-import os
 import logging
 import copy
 
@@ -9,7 +8,6 @@ import voctogui.lib.connection as Connection
 from voctogui.lib.config import Config
 from vocto.composite_commands import CompositeCommand
 from voctogui.lib.toolbar.buttons import Buttons
-from voctogui.lib.uibuilder import UiBuilder
 
 
 class PreviewToolbarController(object):
@@ -117,7 +115,7 @@ class PreviewToolbarController(object):
             self.log.info("Turned preview modifier '%s' %s", id,
                           'on' if self.modstates[id] else 'off')
             self.test()
-        self.enable_sources();
+        self.enable_sources()
         self.log.debug("current command is '%s", self.command())
 
     def enable_modifiers(self):

@@ -13,10 +13,8 @@ from voctocore.lib.avrawoutput import AVRawOutput
 from voctocore.lib.blinder import Blinder
 from voctocore.lib.clock import Clock
 from voctocore.lib.config import Config
-from voctocore.lib.local_recording import LocalRecordingSink
 from voctocore.lib.program_output import ProgramOutputSink
 from voctocore.lib.sources import spawn_source
-from voctocore.lib.srtserver import SRTServerSink
 from voctocore.lib.videomix import VideoMix
 
 from vocto.debug import gst_generate_dot

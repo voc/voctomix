@@ -1,4 +1,4 @@
-from unittest.mock import PropertyMock, MagicMock
+from unittest.mock import MagicMock
 
 import mock
 
