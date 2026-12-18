@@ -63,6 +63,35 @@ voctopanel
 
 Default config: ``example-scripts/voctopanel/default-config.ini``.
 
+blinder
+-------
+
+``example-scripts/blinder.py`` — queries or sets the blinder status through
+the voctocore control server (port ``9999`` by default).
+
+Query the current status (prints ``live`` or ``blinded <source>``):
+
+.. code-block:: bash
+
+   ./example-scripts/blinder.py
+
+Switch back to live:
+
+.. code-block:: bash
+
+   ./example-scripts/blinder.py live
+
+Blind using a specific blinder source (for example ``blinder`` or ``break``):
+
+.. code-block:: bash
+
+   ./example-scripts/blinder.py blind break
+   # shorthand:
+   ./example-scripts/blinder.py break
+
+Use ``--host``, ``--port`` and ``--timeout`` to connect to a different control
+server or adjust the connection timeout.
+
 ffmpeg sources and sinks
 ------------------------
 
