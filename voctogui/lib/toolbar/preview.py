@@ -155,9 +155,15 @@ class PreviewToolbarController(object):
         for id, item in self.mods.items():
             item['button'].set_active(
                 command.modify(item['replace'], reverse=True))
-        self.composites[command.composite]['button'].set_active(True)
-        self.sourcesA[command.A]['button'].set_active(True)
-        self.sourcesB[command.B]['button'].set_active(True)
+        # the mixer's state can be changed by other clients and may use a
+        # composite or source for which we have no button
+        for buttons, id in ((self.composites, command.composite),
+                            (self.sourcesA, command.A),
+                            (self.sourcesB, command.B)):
+            if id in buttons:
+                buttons[id]['button'].set_active(True)
+            else:
+                self.log.warning("No button for '%s', keeping selection", id)
         self.do_test = do_test
         self.test()
         self.do_test = True
