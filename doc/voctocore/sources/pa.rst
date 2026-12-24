@@ -17,6 +17,21 @@ Configuration options
 
    Example: ``alsa_output.usb-Logitech_Headset-00.analog-stereo.monitor``
 
+``provide_clock``
+   Let the PulseAudio source provide the pipeline clock. Default: ``false``.
+
+   Keep this off so the source follows voctocore's system clock. That is
+   what prevents the source from slowly drifting against other audio
+   sources in the mixer.
+
+``slave_method``
+   How the source follows the pipeline clock when ``provide_clock = false``.
+   Default: ``resample``.
+
+   ``resample`` continuously resamples the captured audio to the pipeline
+   clock and is the recommended value for a mixer. The other accepted
+   values are ``skew``, ``re-timestamp`` and ``none``.
+
 Example
 -------
 

@@ -119,6 +119,7 @@ class AVSource(AVIONode, metaclass=ABCMeta):
                                 in-channels={in_channels}
                                 out-channels={out_channels}
                                 matrix="{matrix}"
+                            {audio_conversion}
                             ! {acaps}
                             ! queue
                                 name=queue-audio-{stream}
@@ -133,6 +134,7 @@ class AVSource(AVIONode, metaclass=ABCMeta):
                                                                  Config.getAudioChannels(),
                                                                  grid=self.get_valid_channel_numbers())
                                        ).replace("[", "<").replace("]", ">"),
+                            audio_conversion=self.build_audio_conversion(),
                             acaps=Config.getAudioCaps(),
                             stream=stream,
                             name=self.name
@@ -188,6 +190,30 @@ class AVSource(AVIONode, metaclass=ABCMeta):
                     """
 
         self.bin = self.bin
+
+    def build_audio_conversion(self) -> str:
+        """Pipeline fragment that normalises a source's audio for the mixer.
+
+        ``audiomixer`` requires every pad to already be at the mix rate and
+        does not compensate for clock drift between sources. Converting and
+        resampling here makes sources with a different native rate usable and
+        gives ``audiorate`` a chance to smooth over timestamp jitter before
+        the audio reaches the mixer.
+        """
+        conversion = ""
+        if Config.getAudioResample():
+            conversion += """
+                            ! audioconvert
+                            ! audioresample
+            """
+        if Config.getAudioRateControl():
+            # skip-to-first avoids emitting a large block of silence between
+            # timestamp zero and the first live buffer at startup.
+            conversion += """
+                            ! audiorate
+                                skip-to-first=true
+            """
+        return conversion
 
     def build_source(self) -> str:
         return ""

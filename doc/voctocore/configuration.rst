@@ -33,6 +33,25 @@ voctocore reads an INI-style configuration file. The search order is:
    GStreamer caps string for the audio format of the mix.
    Default: ``audio/x-raw,format=S16LE,channels=2,layout=interleaved,rate=48000``
 
+``audio_resample``
+   Convert and resample every source's audio to ``audiocaps`` before it
+   reaches the mixer. Default: ``true``.
+
+   ``audiomixer`` does not change the sample rate itself; it requires all
+   inputs to already be at the mix rate. This option is what allows sources
+   with a different native sample rate to participate in the mix.
+
+``audio_rate_control``
+   Insert ``audiorate`` after the resampler on every source audio branch.
+   Default: ``true``.
+
+   ``audiorate`` drops or duplicates individual samples to keep the stream
+   continuous, which smooths over timestamp jitter before the mixer. It is
+   a safety net: it cannot compensate long-term drift between capture
+   devices. For that, make the sources follow a common clock
+   (``provide_clock = false`` + ``slave_method = resample`` for ALSA and
+   PulseAudio sources) or genlock the capture hardware.
+
 ``nosignal``
    Test pattern shown when a source has no signal. Default: ``smpte100``.
    Set to ``none`` to disable the no-signal fallback.

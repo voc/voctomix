@@ -31,7 +31,9 @@ class Source(object):
             queue !
             mux.
 
-            pulsesrc !
+            pulsesrc
+                provide-clock=false
+                slave-method=resample !
             audio/x-raw,format=S16LE,channels=2,rate={AUDIORATE},
                 layout=interleaved !
             queue !

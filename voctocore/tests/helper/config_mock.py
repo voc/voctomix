@@ -18,14 +18,14 @@ class ConfigMock(VoctocoreConfigParser):
 
     def _mock_get(self, section: str, option: str, fallback):
         if section not in self._sections:
-            if fallback:
+            if fallback is not None:
                 return fallback
 
             raise NoSectionError(section)
 
         section_values = self._sections[section]
         if option not in section_values:
-            if fallback:
+            if fallback is not None:
                 return fallback
 
             raise NoOptionError(option, section)
@@ -67,8 +67,12 @@ class ConfigMock(VoctocoreConfigParser):
 
     def getboolean(self, section: str, option: str, *, raw=False, vars=None,
                    fallback=None, **kwargs) -> bool:
-        return self._convert_to_boolean(
-            self._mock_get(section, option, fallback))
+        value = self._mock_get(section, option, fallback)
+        # ConfigParser returns a non-string fallback as-is; only strings are
+        # run through the boolean converter.
+        if isinstance(value, bool):
+            return value
+        return self._convert_to_boolean(value)
 
     def reset(self) -> 'ConfigMock':
         self._sections = {}

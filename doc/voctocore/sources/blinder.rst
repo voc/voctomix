@@ -46,3 +46,16 @@ You can have several selectable video blinder sources (e.g. "break",
 The three sources each listen on their own TCP port (assigned sequentially
 from the blinder port range). voctogui shows a button for each video source
 so the operator can select which one to display.
+
+Clock drift
+-----------
+
+The blinder audio source is mixed into the program audio even while the
+blinder is inactive: selecting "live" only sets its mixer volume to zero,
+the source keeps producing samples. If the blinder audio runs on a
+different clock than the program sources, it is a second clock domain and
+can cause the same long-term drift as mixing two independent capture
+devices.
+
+Disable the blinder if it is not used, or make its audio source follow the
+same clock as the program sources.
