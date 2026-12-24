@@ -9,7 +9,7 @@ interpreted as described in [RFC
 * LLM usage MUST be declared when creating a pull request. The exact model and
   version SHOULD be named, but not linked.
 * LLMs MUST NOT be used when communicating with maintainers.
-* If a LLM was used to generate code, the full prop=mpt history that lead to
+* If a LLM was used to generate code, the full prompt history that lead to
   the generation of code SHALL be included in the pull request description
   inside a spoiler tag.
 * Any and all changes MUST be tested in a full server-client setup. Running
