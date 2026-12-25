@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import os
+import copy
 import logging
 
 from gi.repository import Gtk
@@ -42,19 +43,21 @@ class MixToolbarController(object):
             Connection.send('show_overlay',str(False))
 
         command = self.preview_controller.command()
-        output = self.preview_controller.output
-        if command.A == output.A and command.B != output.B:
-            output.B = command.B
-        if command.B == output.B and command.A != output.A:
-            output.A = command.A
-        self.preview_controller.set_command(output,False)
         if id == 'cut':
+            previous = copy.copy(self.preview_controller.output)
             self.log.info('Sending new composite: %s', command)
             Connection.send('cut', str(command))
+            self.preview_controller.set_command(previous, False)
         elif id == 'trans':
+            previous = copy.copy(self.preview_controller.output)
             self.log.info(
                 'Sending new composite (using transition): %s', command)
             Connection.send('transition', str(command))
+            self.preview_controller.set_command(previous, False)
+        elif id == 'retake':
+            self.preview_controller.set_command(
+                copy.copy(self.preview_controller.output), False)
+            Connection.send('get_composite')
         else:
             Connection.send('get_composite')
         if "retake" in self.mix: self.mix['retake']['button'].set_sensitive(self.preview_controller.command() != self.preview_controller.output)

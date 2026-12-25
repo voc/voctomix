@@ -92,6 +92,7 @@ gstcontroller_mock = MagicMock()
 gstnet_mock = MagicMock()
 gobject_mock = MagicMock()
 glib_mock = MagicMock()
+gtk_mock = MagicMock()
 
 socket_mock = MagicMock()
 args_mock = MagicMock()
