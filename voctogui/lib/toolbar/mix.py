@@ -2,6 +2,7 @@
 import copy
 import os
 import logging
+import time
 
 from gi.repository import Gtk
 import voctogui.lib.connection as Connection
@@ -15,8 +16,12 @@ from voctogui.lib.uibuilder import UiBuilder
 class MixToolbarController(object):
     """Manages Accelerators and Clicks on the Preview Composition Toolbar-Buttons"""
 
+    # ignore repeat clicks on the same button within this many seconds
+    DEBOUNCE_SECONDS = 0.2
+
     def __init__(self, win, uibuilder, preview_controller, overlay_controller):
         self.initialized = False
+        self._last_click = {}
         self.preview_controller = preview_controller
         self.overlay_controller = overlay_controller
         self.log = logging.getLogger('PreviewToolbarController')
@@ -37,6 +42,12 @@ class MixToolbarController(object):
 
     def on_btn_clicked(self, btn):
         id = btn.get_name()
+
+        now = time.monotonic()
+        if id in self._last_click and now - self._last_click[id] < self.DEBOUNCE_SECONDS:
+            self.log.info('Ignoring debounced click on %s', id)
+            return
+        self._last_click[id] = now
 
         # on transition hide overlay if AUTO-OFF is on
         if self.overlay_controller.isAutoOff() and id != 'retake':
