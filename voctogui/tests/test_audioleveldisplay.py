@@ -1,0 +1,109 @@
+from types import MethodType, SimpleNamespace
+
+from voctogui.lib.audioleveldisplay import AudioLevelDisplay
+
+YOFF = 3
+ALLOCATED_HEIGHT = 100
+TEXT_YBEARING = -7.0
+TEXT_HEIGHT = 7.2
+
+
+class FakeContext:
+    """Minimal cairo.Context stand-in recording where text and fills are drawn."""
+
+    def __init__(self):
+        self.text_positions = {}
+        self.fills = []
+        self._pos = None
+        self._rect = None
+        self._source = None
+
+    def rectangle(self, x, y, width, height):
+        self._rect = (x, y, width, height)
+
+    def set_source(self, source):
+        self._source = source
+
+    def set_source_rgb(self, *args):
+        self._source = ('rgb',) + args
+
+    def fill(self):
+        self.fills.append((*self._rect, self._source))
+
+    def text_extents(self, text):
+        return (0.0, TEXT_YBEARING, 8.0, TEXT_HEIGHT, 8.0, TEXT_HEIGHT)
+
+    def move_to(self, x, y):
+        self._pos = (x, y)
+
+    def show_text(self, text):
+        self.text_positions[text] = self._pos
+
+
+def make_display():
+    display = SimpleNamespace(
+        CHANNEL_WIDTH=AudioLevelDisplay.CHANNEL_WIDTH,
+        MARGIN=AudioLevelDisplay.MARGIN,
+        LABEL_WIDTH=AudioLevelDisplay.LABEL_WIDTH,
+        levelrms=[-20.0],
+        levelpeak=[-10.0],
+        leveldecay=[-10.0],
+        height=-1,
+        get_allocated_width=lambda: 40,
+        get_allocated_height=lambda: ALLOCATED_HEIGHT,
+    )
+    display.bg_lg = object()
+    display.rms_lg = object()
+    display.peak_lg = object()
+    display.decay_lg = object()
+    display.gradient = lambda brightness, darkness, height: {
+        (0.25, 0.0): display.bg_lg,
+        (1.0, 0.0): display.rms_lg,
+        (0.75, 0.0): display.peak_lg,
+        (1.0, 0.5): display.decay_lg,
+    }[(brightness, darkness)]
+    display.clamp = MethodType(AudioLevelDisplay.clamp, display)
+    display.normalize_db = MethodType(AudioLevelDisplay.normalize_db, display)
+    return display
+
+
+def test_db_labels_are_centered_on_their_level():
+    display = make_display()
+    cr = FakeContext()
+
+    AudioLevelDisplay.draw_callback(display, None, cr)
+
+    height = ALLOCATED_HEIGHT - YOFF
+    for db in [-40, -20, -10, -5, -4, -3, -2, -1]:
+        tick_y = YOFF + height - display.normalize_db(db) * height
+        baseline_y = cr.text_positions[str(db)][1]
+        glyph_center = baseline_y + TEXT_YBEARING + TEXT_HEIGHT / 2
+        offset = glyph_center - tick_y
+        assert abs(offset) < 1e-6, (
+            f"label {db} dB is drawn {offset:.1f}px off its tick "
+            f"(glyph center {glyph_center:.1f}, tick {tick_y:.1f})"
+        )
+
+
+def test_rms_bar_is_bright_from_bottom_to_rms_and_peak_bar_dimmer_above():
+    display = make_display()
+    cr = FakeContext()
+
+    AudioLevelDisplay.draw_callback(display, None, cr)
+
+    height = ALLOCATED_HEIGHT - YOFF
+    rms_px = display.normalize_db(-20.0) * height
+    peak_px = display.normalize_db(-10.0) * height
+
+    by_source = {}
+    for x, y, width, rect_height, source in cr.fills:
+        by_source.setdefault(source, []).append((y, rect_height))
+
+    # bright rms bar spans the full range from the bottom up to the rms level
+    assert (YOFF + height - rms_px, rms_px) in by_source[display.rms_lg], (
+        f"rms bar region missing; fills={cr.fills}"
+    )
+    # dimmer peak bar covers only the segment between rms and peak
+    assert (YOFF + height - peak_px, peak_px - rms_px) in by_source[display.peak_lg], (
+        f"peak bar region missing; fills={cr.fills}"
+    )

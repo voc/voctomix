@@ -59,7 +59,6 @@ class AudioLevelDisplay(Gtk.DrawingArea):
             self.peak_lg = self.gradient(0.75, 0.0, height)
             self.decay_lg = self.gradient(1.0, 0.5, height)
 
-        first_col = True
         # draw all level bars for all channels
         for channel in range(0, channels):
             # start-coordinate for this channel
@@ -70,17 +69,17 @@ class AudioLevelDisplay(Gtk.DrawingArea):
             cr.set_source(self.bg_lg)
             cr.fill()
 
-            # draw peak bar
+            # draw rms bar (bright, from the bottom up to the rms level)
             cr.rectangle(
-                x, yoff +height - peak_px[channel], self.CHANNEL_WIDTH, peak_px[channel])
-            cr.set_source(self.peak_lg)
+                x, yoff + height - rms_px[channel], self.CHANNEL_WIDTH, rms_px[channel])
+            cr.set_source(self.rms_lg)
             cr.fill()
 
-            # draw rms bar below
+            # draw peak bar (dimmer, from the rms level up to the peak level)
             cr.rectangle(
-                x, yoff + height - rms_px[channel], self.CHANNEL_WIDTH,
-                rms_px[channel] - peak_px[channel])
-            cr.set_source(self.rms_lg)
+                x, yoff + height - peak_px[channel], self.CHANNEL_WIDTH,
+                peak_px[channel] - rms_px[channel])
+            cr.set_source(self.peak_lg)
             cr.fill()
 
             # draw decay bar
@@ -88,19 +87,19 @@ class AudioLevelDisplay(Gtk.DrawingArea):
             cr.set_source(self.decay_lg)
             cr.fill()
 
-            first_col = False
+        # draw db text-markers
+        for db in [-40, -20, -10, -5, -4, -3, -2, -1]:
+            text = str(db)
+            (xbearing, ybearing,
+             textwidth, textheight,
+             xadvance, yadvance) = cr.text_extents(text)
 
-            # draw db text-markers
-            for db in [-40, -20, -10, -5, -4, -3, -2, -1]:
-                text = str(db)
-                (xbearing, ybearing,
-                 textwidth, textheight,
-                 xadvance, yadvance) = cr.text_extents(text)
-
-                y = self.normalize_db(db) * height
-                cr.set_source_rgb(0.5, 0.5, 0.5)
-                cr.move_to(self.LABEL_WIDTH - textwidth - 4, yoff + height - y - textheight)
-                cr.show_text(text)
+            y = self.normalize_db(db) * height
+            cr.set_source_rgb(0.5, 0.5, 0.5)
+            # center the label's glyph box vertically on its tick line
+            cr.move_to(self.LABEL_WIDTH - textwidth - 4,
+                       yoff + height - y - ybearing - textheight / 2)
+            cr.show_text(text)
 
         return True
 
