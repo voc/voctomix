@@ -4,6 +4,7 @@ from unittest.mock import MagicMock
 import mock
 
 from voctocore.lib.audiomix import AudioMix
+from voctocore.lib.config import Config
 from voctocore.tests.helper.voctomix_test import VoctomixTest
 from voctocore.tests.mocks import args_mock
 from voctocore.tests.mocks.config import config_mock

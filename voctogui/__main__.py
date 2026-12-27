@@ -5,7 +5,7 @@ gi.require_version('Gtk', '3.0')
 gi.require_version('Gst', '1.0')
 gi.require_version('GstVideo', '1.0')
 gi.require_version('GstNet', '1.0')
-from gi.repository import Gtk, Gdk, Gst, GLib
+from gi.repository import Gtk, Gdk, Gst, GstVideo, GLib
 
 import signal
 import logging
@@ -46,6 +46,7 @@ class Voctogui(object):
 
     def __init__(self) -> None:
         self.log = logging.getLogger('Voctogui')
+        from voctogui.lib.args import Args
         from voctogui.lib.ui import Ui
 
         # Load UI file

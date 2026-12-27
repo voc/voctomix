@@ -4,8 +4,10 @@ from configparser import ConfigParser
 from vocto.transitions import Composites, Transitions, L, T, R, B, X, Y
 from PIL import Image, ImageDraw, ImageFont
 # for integer maximum size
+import sys
 # for calling convert to generate animated GIF
 from subprocess import call
+import copy
 import re
 import logging
 import argparse
@@ -259,7 +261,7 @@ def draw_transition(size, transition, info=None):
 
         if Args.title:
             draw_text(drawFg, size, -3, transition.name())
-            if info is not None:
+            if not info is None:
                 draw_text(drawFg, size,  -2, info)
             draw_text(
                 drawFg, size, -1, " → ".join([c.name for c in transition.keys()]))

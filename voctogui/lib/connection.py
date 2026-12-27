@@ -83,7 +83,7 @@ def on_data(conn, _, leftovers, *args):
                     Gtk.main_quit()
                     return False
 
-            except UnicodeDecodeError:
+            except UnicodeDecodeError as e:
                 continue
     except BlockingIOError:
         pass

@@ -13,6 +13,8 @@ Features:
 
 import argparse
 import gi
+import os
+import signal
 import socket
 import sys
 

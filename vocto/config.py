@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import logging
 import os
+import re
 from configparser import ConfigParser
 
 from gi.repository import Gst

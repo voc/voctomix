@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
+import logging
 
+from gi.repository import Gst
 
 from voctocore.lib.config import Config
 from voctocore.lib.sources.avsource import AVSource

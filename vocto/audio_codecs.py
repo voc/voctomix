@@ -3,6 +3,7 @@ import gi
 import logging
 import sys
 
+from gi.repository import Gst
 
 gi.require_version('GstController', '1.0')
 

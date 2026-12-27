@@ -2,6 +2,7 @@
 import atexit
 import socket
 import sys
+import time
 import serial
 
 from lib.config import Config

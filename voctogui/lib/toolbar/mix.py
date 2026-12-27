@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 import copy
+import os
 import logging
 
 from gi.repository import Gtk
 import voctogui.lib.connection as Connection
 
 from voctogui.lib.config import Config
+from vocto.composite_commands import CompositeCommand
 from voctogui.lib.toolbar.buttons import Buttons
+from voctogui.lib.uibuilder import UiBuilder
 
 
 class MixToolbarController(object):
