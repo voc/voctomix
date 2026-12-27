@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import logging
+import threading
 
 from configparser import NoOptionError
 from enum import Enum, unique
@@ -37,6 +38,8 @@ class VideoMix(AVNode):
 
     def __init__(self):
         self.log = logging.getLogger('VideoMix')
+        # serializes scene updates (command thread) with pushes (streaming thread)
+        self.lock = threading.Lock()
         # read sources from confg file
         self.bgSources = Config.getBackgroundSources()
         self.sources = Config.getVideoSources()
@@ -153,16 +156,17 @@ class VideoMix(AVNode):
 
     def on_handoff(self, object, buffer):
         playTime = self.getPlayTime()
-        if self.bgScene and self.bgScene.dirty:
-            # push background scene to gstreamer
-            self.log.debug('Applying new background at %d ms',
-                           playTime / Gst.MSECOND)
-            self.bgScene.push(playTime)
-        if self.scene and self.scene.dirty:
-            # push scene to gstreamer
-            self.log.debug('Applying new mix at %d ms',
-                           playTime / Gst.MSECOND)
-            self.scene.push(playTime)
+        with self.lock:
+            if self.bgScene and self.bgScene.dirty:
+                # push background scene to gstreamer
+                self.log.debug('Applying new background at %d ms',
+                               playTime / Gst.MSECOND)
+                self.bgScene.push(playTime)
+            if self.scene and self.scene.dirty:
+                # push scene to gstreamer
+                self.log.debug('Applying new mix at %d ms',
+                               playTime / Gst.MSECOND)
+                self.scene.push(playTime)
 
     def setCompositeEx(self, newCompositeName=None, newA=None, newB=None, useTransitions=False, dry=False):
         # expect strings or None as parameters
@@ -264,58 +268,59 @@ class VideoMix(AVNode):
                             curComposite, newComposite, True)
                         if not swap:
                             targetA, targetB = newB, newA
-                    if transition and not dry:
+                    if not transition and not dry:
                         self.log.warning("No transition found")
             if dry:
                 return (newA, newB) if transition else False
             # z-orders of A and B
             below = 100
             above = 101
-            # found transition?
-            if transition:
-                # apply found transition
-                self.log.debug(
-                    "committing transition '%s' to scene", transition.name())
-                self.scene.commit(targetA, transition.Az(below, above))
-                self.scene.commit(targetB, transition.Bz(above, below))
-            else:
-                # apply new scene (hard cut)
-                self.log.debug(
-                    "setting composite '%s' to scene", newComposite.name)
-                self.scene.set(targetA, newComposite.Az(below))
-                self.scene.set(targetB, newComposite.Bz(above))
-            # make all other sources invisible
-            for source in self.sources:
-                if source not in [targetA, targetB]:
-                    self.log.debug("making source %s invisible", source)
-                    self.scene.set(source, Frame(True, alpha=0, zorder=-1))
-
-            # get current and new background source by the composites
-            curBgSource = Config.getBackgroundSource(curCompositeName)
-            newBgSource = Config.getBackgroundSource(newCompositeName)
-            if curBgSource != newBgSource:
+            with self.lock:
                 # found transition?
                 if transition:
                     # apply found transition
-                    self.log.debug("committing background fading to scene")
-                    # keep showing old background at z-order 0
-                    curBgFrame = Frame(True, zorder=0, rect=[0,0,*Config.getVideoResolution()])
-                    self.bgScene.set(curBgSource, curBgFrame)
-                    # fade new background in at z-order 1 so it will cover the old one at end
-                    newBgFrame = Frame(True, alpha=0, zorder=1, rect=[0,0,*Config.getVideoResolution()])
-                    self.bgScene.commit(newBgSource, fade_alpha(newBgFrame,255,transition.frames()))
+                    self.log.debug(
+                        "committing transition '%s' to scene", transition.name())
+                    self.scene.commit(targetA, transition.Az(below, above))
+                    self.scene.commit(targetB, transition.Bz(above, below))
                 else:
                     # apply new scene (hard cut)
                     self.log.debug(
-                        "setting new background to scene")
-                    # just switch to new background
-                    bgFrame = Frame(True, zorder=0, rect=[0,0,*Config.getVideoResolution()])
-                    self.bgScene.set(newBgSource, bgFrame)
-                # make all other background sources invisible
-                for source in self.bgSources:
-                    if source not in [curBgSource,newBgSource]:
-                        self.log.debug("making background source %s invisible", source)
-                        self.bgScene.set(source, Frame(True, alpha=0, zorder=-1))
+                        "setting composite '%s' to scene", newComposite.name)
+                    self.scene.set(targetA, newComposite.Az(below))
+                    self.scene.set(targetB, newComposite.Bz(above))
+                # make all other sources invisible
+                for source in self.sources:
+                    if source not in [targetA, targetB]:
+                        self.log.debug("making source %s invisible", source)
+                        self.scene.set(source, Frame(True, alpha=0, zorder=-1))
+
+                # get current and new background source by the composites
+                curBgSource = Config.getBackgroundSource(curCompositeName)
+                newBgSource = Config.getBackgroundSource(newCompositeName)
+                if curBgSource != newBgSource:
+                    # found transition?
+                    if transition:
+                        # apply found transition
+                        self.log.debug("committing background fading to scene")
+                        # keep showing old background at z-order 0
+                        curBgFrame = Frame(True, zorder=0, rect=[0,0,*Config.getVideoResolution()])
+                        self.bgScene.set(curBgSource, curBgFrame)
+                        # fade new background in at z-order 1 so it will cover the old one at end
+                        newBgFrame = Frame(True, alpha=0, zorder=1, rect=[0,0,*Config.getVideoResolution()])
+                        self.bgScene.commit(newBgSource, fade_alpha(newBgFrame,255,transition.frames()))
+                    else:
+                        # apply new scene (hard cut)
+                        self.log.debug(
+                            "setting new background to scene")
+                        # just switch to new background
+                        bgFrame = Frame(True, zorder=0, rect=[0,0,*Config.getVideoResolution()])
+                        self.bgScene.set(newBgSource, bgFrame)
+                    # make all other background sources invisible
+                    for source in self.bgSources:
+                        if source not in [curBgSource,newBgSource]:
+                            self.log.debug("making background source %s invisible", source)
+                            self.bgScene.set(source, Frame(True, alpha=0, zorder=-1))
         else:
             # report unknown elements of the target scene
             if not newComposite:

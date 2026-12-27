@@ -1,6 +1,33 @@
+import importlib
+import os
+import sys
 from types import MethodType, SimpleNamespace
 
-from voctogui.lib.audioleveldisplay import AudioLevelDisplay
+
+def _load_audioleveldisplay():
+    """Import the module with the real gi package.
+
+    voctocore.tests puts a mocked `gi` package on sys.path when the whole test
+    suite is collected, which would replace the Gtk base class of
+    AudioLevelDisplay with a mock. Hide the mock while importing this module.
+    """
+    mock_path = os.path.abspath(os.path.join(
+        os.path.dirname(__file__), '..', '..', 'voctocore', 'tests', '__mock__'))
+    saved_modules = {
+        name: sys.modules.pop(name)
+        for name in [m for m in sys.modules if m == 'gi' or m.startswith('gi.')]
+    }
+    saved_path = list(sys.path)
+    sys.path[:] = [p for p in sys.path if os.path.abspath(p or os.getcwd()) != mock_path]
+    try:
+        sys.modules.pop('voctogui.lib.audioleveldisplay', None)
+        return importlib.import_module('voctogui.lib.audioleveldisplay')
+    finally:
+        sys.path[:] = saved_path
+        sys.modules.update(saved_modules)
+
+
+AudioLevelDisplay = _load_audioleveldisplay().AudioLevelDisplay
 
 YOFF = 3
 ALLOCATED_HEIGHT = 100
