@@ -61,6 +61,8 @@ class AVPreviewOutput(AVIONode):
                         max-size-time=100000000
                         name=queue-preview-audio-{source}
                     ! audioconvert
+                    ! opusenc bitrate=128000
+                    ! opusparse
                     ! queue
                         leaky=downstream
                         max-size-time=100000000
@@ -74,10 +76,8 @@ class AVPreviewOutput(AVIONode):
 
         # playout pipeline
         self.bin += """
-                matroskamux
+                mpegtsmux
                     name=mux-preview-{source}
-                    streamable=true
-                    writing-app=Voctomix-AVPreviewOutput
                 ! queue
                     leaky=downstream
                     max-size-time=100000000

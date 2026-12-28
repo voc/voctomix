@@ -40,6 +40,7 @@ class AudioMix(AVNode):
         self.bin += """
             audiomixer
                 name=audiomixer
+            ! {acaps}
             ! queue
                 max-size-time=3000000000
                 name=queue-audiomixer-audiomixmatrix
@@ -55,7 +56,8 @@ class AudioMix(AVNode):
                 name=audio-mix
             """.format(in_channels=len(matrix[0]),
                        out_channels=len(matrix),
-                       matrix=str(matrix).replace("[","<").replace("]",">"))
+                       matrix=str(matrix).replace("[","<").replace("]",">"),
+                       acaps=Config.getAudioCaps())
 
         for stream in self.streams:
             self.bin += """
