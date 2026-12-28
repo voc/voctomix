@@ -6,6 +6,7 @@ from voctogui.lib.uibuilder import UiBuilder
 
 from voctogui.lib.videodisplay import VideoDisplay
 from voctogui.lib.audioleveldisplay import AudioLevelDisplay
+from voctogui.lib.goniodisplay import GonioDisplay
 from voctogui.lib.audiodisplay import AudioDisplay
 from voctogui.lib.videopreviews import VideoPreviewsController
 from voctogui.lib.queues import QueuesWindowController
@@ -83,9 +84,16 @@ class Ui(UiBuilder):
             mix_level_box.set_no_show_all(True)
             mix_level_box.hide()
             track_level_widget = None
+        gonio_box = self.find_widget_recursive(self.win, 'gonio_box')
+        gonio_display = self.find_widget_recursive(self.win, 'gonio_display')
+        if not Config.getGoniometer():
+            gonio_box.set_no_show_all(True)
+            gonio_box.hide()
+            gonio_display = None
         self.mix_audio_display = AudioDisplay(
             audio_box, "mix", uibuilder=self,
-            track_level_widget=track_level_widget)
+            track_level_widget=track_level_widget,
+            gonio_widget=gonio_display)
 
         # Create Main-Video Display
         self.mix_video_display = VideoDisplay(

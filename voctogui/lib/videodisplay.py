@@ -9,6 +9,7 @@ from voctogui.lib.config import Config
 from voctogui.lib.clock import Clock
 from voctogui.lib.loudness import (
     ShortTermLoudness, TruePeakMeter, stream_groups)
+from voctogui.lib.goniometer import GonioMeter
 
 from vocto.port import Port
 from vocto.debug import gst_generate_dot
@@ -29,6 +30,11 @@ class VideoDisplay(object):
                               else getattr(audio_display, 'lufs_callback', None))
         self.clip_callback = (None if audio_display is None
                               else getattr(audio_display, 'clip_callback', None))
+        self.gonio_callback = (None if audio_display is None
+                               or getattr(audio_display, 'gonio_widget', None) is None
+                               else getattr(audio_display, 'gonio_callback', None))
+        self.gonio_active = (None if audio_display is None
+                             else getattr(audio_display, 'gonio_is_active', None))
         self.lufs_channels = 0
         self.lufs_values = []
         self.uses_lufs = False
@@ -40,10 +46,16 @@ class VideoDisplay(object):
         self.clip_values = []
         self.clip_latest = None
         self.lufs_groups = None
+        self.gonio_meter = None
+        self.gonio_latest = None
+        self.gonio_pending = False
+        self.uses_gonio = False
         if has_audio and lufs_channels:
             input_channels = Config.getAudioChannels()
             self.lufs_channels = min(lufs_channels, input_channels)
             self.uses_lufs = self.lufs_channels > 0
+            self.uses_gonio = self.lufs_channels > 0 \
+                and self.gonio_callback is not None
             self.lufs_groups = stream_groups(
                 Config.getAudioStreams(), self.lufs_channels)
             self.lufs_values = [float('-inf')] * len(self.lufs_groups)
@@ -292,6 +304,13 @@ class VideoDisplay(object):
                 channel_clips = self.true_peak_meter.process(frames)
                 clips = [any(channel_clips[channel] for channel in group)
                          for group in self.lufs_groups]
+                gonio_active = self.uses_gonio and (
+                    self.gonio_active is None or self.gonio_active())
+                if gonio_active:
+                    if self.gonio_meter is None:
+                        self.gonio_meter = GonioMeter(rate, 2)
+                    gonio_points, gonio_correlation = \
+                        self.gonio_meter.process(frames[:, :2])
             finally:
                 buf.unmap(mapinfo)
             if (self.lufs_callback or self.clip_callback) \
@@ -304,6 +323,11 @@ class VideoDisplay(object):
                 if not self.lufs_pending:
                     self.lufs_pending = True
                     GLib.idle_add(self.deliver_lufs)
+            if gonio_active:
+                self.gonio_latest = (gonio_points, gonio_correlation)
+                if not self.gonio_pending:
+                    self.gonio_pending = True
+                    GLib.idle_add(self.deliver_gonio)
         except Exception:
             self.log.exception('Failed to measure LUFS')
         return Gst.FlowReturn.OK
@@ -314,6 +338,13 @@ class VideoDisplay(object):
             self.lufs_callback(list(self.lufs_latest))
         if self.clip_latest is not None and self.clip_callback:
             self.clip_callback(list(self.clip_latest))
+        return False
+
+    def deliver_gonio(self):
+        self.gonio_pending = False
+        if self.gonio_latest is not None and self.gonio_callback:
+            points, correlation = self.gonio_latest
+            self.gonio_callback(points, correlation)
         return False
 
     def on_state_changed(self, bus, message):

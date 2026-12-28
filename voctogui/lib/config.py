@@ -41,6 +41,9 @@ class VoctoguiConfigParser(VocConfigParser):
     def getAlwaysShowMixLevel(self):
         return self.getboolean('audio', 'alwaysshowmixlevel', fallback=True)
 
+    def getGoniometer(self):
+        return self.getboolean('audio', 'goniometer', fallback=False)
+
     def getPresetIcon(self, preset):
         return self.get(f'preset.{preset}', 'icon', fallback=None)
 

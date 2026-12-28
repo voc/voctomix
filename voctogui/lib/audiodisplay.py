@@ -13,7 +13,7 @@ from vocto.port import Port
 
 class AudioDisplay(object):
     def __init__(self, audio_box, source, uibuilder, has_volume=True,
-                 track_level_widget=None):
+                 track_level_widget=None, gonio_widget=None):
         self.log = logging.getLogger('VideoPreviewsController')
         self.source = source
         self.panel = None
@@ -21,6 +21,7 @@ class AudioDisplay(object):
         self.audio_streams = None
         self.volume_sliders = {}
         self.track_level_widget = track_level_widget
+        self.gonio_widget = gonio_widget
         self.track_count = (Config.getNumAudioStreams()
                             if track_level_widget is not None else None)
         if source in Config.getSources():
@@ -59,12 +60,16 @@ class AudioDisplay(object):
             self.panel["level"].level_callback(rms, peak, decay)
 
     def get_track_level_channels(self):
-        if self.track_level_widget is None:
-            return 0
         channels = Config.getAudioChannels()
-        if self.track_count is None:
-            return channels
-        return min(self.track_count, channels)
+        if self.track_level_widget is None and self.gonio_widget is None:
+            return 0
+        if self.track_level_widget is not None:
+            if self.track_count is not None:
+                channels = min(self.track_count, channels)
+        if self.gonio_widget is not None:
+            # a goniometer always needs the stereo pair
+            channels = max(channels, min(2, Config.getAudioChannels()))
+        return channels
 
     def lufs_callback(self, lufs):
         if self.track_level_widget is not None:
@@ -73,6 +78,14 @@ class AudioDisplay(object):
     def clip_callback(self, clips):
         if self.track_level_widget is not None:
             self.track_level_widget.clip_callback(clips)
+
+    def gonio_callback(self, points, correlation):
+        if self.gonio_widget is not None:
+            self.gonio_widget.gonio_callback(points, correlation)
+
+    def gonio_is_active(self):
+        return self.gonio_widget is not None \
+            and getattr(self.gonio_widget, 'active', False)
 
     def init_volume_slider(self, name, audio_box, has_volume, uibuilder):
         volume_slider = uibuilder.find_widget_recursive(audio_box,
