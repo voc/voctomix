@@ -28,17 +28,19 @@ class AudioOnlyDisplay(object):
             Config.getPreviewSRTLatency())
 
         # add an Audio-Path through a level-Element
+        audio_decoder = "! opusdec\n            ! audioconvert\n            " if use_srt else ""
         pipe += """
             demux-{name}.
             ! queue
                 leaky=downstream
                 max-size-time=200000000
                 name=queue-audio-{name}
-            ! level
+            {audio_decoder}! level
                 name=lvl
                 interval=50000000
             ! audioconvert
-            """
+            """.format(name=name,
+                       audio_decoder=audio_decoder)
 
         # If Playback is requested, push fo pulseaudio
         if play_audio:

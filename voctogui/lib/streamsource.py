@@ -12,7 +12,7 @@ def construct_stream_source(host: str, port: int, name: str,
                 name=srtsrc-{name}
                 uri={uri}
                 latency={latency}
-            ! matroskademux
+            ! tsdemux
                 name=demux-{name}
                 """.format(name=name,
                            uri=format_srt_uri(host, port),

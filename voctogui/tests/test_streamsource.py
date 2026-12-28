@@ -17,7 +17,8 @@ def test_construct_stream_source_srt():
     assert 'uri=srt://localhost:11100' in pipeline
     assert 'latency=20' in pipeline
     assert 'tcpclientsrc' not in pipeline
-    assert 'matroskademux' in pipeline
+    assert 'tsdemux' in pipeline
+    assert 'matroskademux' not in pipeline
 
 
 def test_construct_stream_source_tcp():

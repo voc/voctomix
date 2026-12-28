@@ -44,7 +44,7 @@ Mix output ports
    recording.
 
 ``11100`` (OUT, UDP/SRT)
-   Mix preview output (encoded Matroska over SRT, lower resolution). Used by
+   Mix preview output (encoded MPEG-TS over SRT, lower resolution). Used by
    voctogui to display the mix preview.
 
 Source output ports

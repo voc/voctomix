@@ -15,23 +15,19 @@ log = logging.getLogger('video_codecs')
 if Gst.version() < (1, 8):
     vaapi_encoders = {
         'h264': 'vaapiencode_h264',
-        'jpeg': 'vaapiencode_jpeg',
         'mpeg2': 'vaapiencode_mpeg2',
     }
 else:
     vaapi_encoders = {
         'h264': 'vah264enc i-frames=1 key-int-max=1 rate-control=16',
-        'jpeg': 'vaapijpegenc',
         'mpeg2': 'vaapimpeg2enc',
     }
 
 v4l2_encoders = {
     'h264': 'v4l2h264enc',
-    'jpeg': 'v4l2jpegenc',
 }
 
 cpu_encoders = {
-    'jpeg': 'jpegenc',
     'h264': 'x264enc',
 }
 
@@ -48,16 +44,13 @@ if Gst.version() < (1, 8):
     }
 else:
     vaapi_decoders = {
-        'h264': 'vah264dec',
-        'jpeg': 'vaapijpegdec',
+        'h264': 'h264parse ! vah264dec',
         'mpeg2': 'vaapimpeg2dec',
     }
 
 cpu_decoders = {
     'h264': """ video/x-h264
                 ! h264parse ! avdec_h264""",
-    'jpeg': """ image/jpeg
-                ! jpegdec""",
 }
 
 # Deprecation mpeg2dec, https://gstreamer.freedesktop.org/releases/1.28/
@@ -123,7 +116,7 @@ def construct_video_encoder_pipeline(config: VocConfigParser, section: str) -> s
                 """.format(vcaps=vcaps)
 
     if codec == "h264":
-        pipeline += """! h264parse"""
+        pipeline += """! h264parse config-interval=1"""
 
     return pipeline
 

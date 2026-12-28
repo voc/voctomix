@@ -391,7 +391,10 @@ class VocConfigParser(ConfigParser):
                 return codec_name, VocConfigParser.splitOptions(options) if options else None
             else:
                 return codec[0], None
-        return "jpeg", ["quality=90"]
+        if self.getVideoEncoder(section) == 'cpu':
+            return "h264", ["key-int-max=25", "tune=zerolatency"]
+        return "h264", None
+
 
     def getVideoEncoder(self, section: str) -> Optional[str]:
         if self.has_option(section, 'videoencoder'):

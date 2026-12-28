@@ -142,13 +142,15 @@ See :doc:`../transitions` for details.
 
 ``videocodec``
    Codec name with optional comma-separated GStreamer element properties.
-   Default: ``jpeg,quality=90``. Accepted codecs: ``jpeg``, ``h264``,
-   ``mpeg2`` (the available codecs depend on the chosen ``videoencoder``).
+   Default: ``h264`` (with low-latency settings for the ``cpu`` encoder).
+   Accepted codecs: ``h264``, ``mpeg2`` (the available codecs depend on the
+   chosen ``videoencoder``).
 
    Examples::
 
-      videocodec = jpeg,quality=90
+      videocodec = h264,key-int-max=25,tune=zerolatency
       videocodec = h264,bitrate=2000
+      videocodec = mpeg2,keyframe-period=60
 
 ``videodecoder``
    Decoder backend used by voctogui when displaying the preview stream.
@@ -169,6 +171,10 @@ See :doc:`../transitions` for details.
    SRT latency in milliseconds used by both voctocore and voctogui for the
    preview streams. Default: ``20``. Increase this on lossy or high-jitter
    links.
+
+Preview streams are sent as MPEG-TS over SRT. Preview video uses H.264 or
+MPEG-2, and preview audio is encoded as Opus. JPEG/MJPEG preview encoding is
+not supported.
 
 
 ``[blinder]`` — stream blanker
