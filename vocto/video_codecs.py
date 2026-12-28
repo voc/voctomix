@@ -112,7 +112,10 @@ def construct_video_encoder_pipeline(config: VocConfigParser, section: str) -> s
                         ! {encoder}
                         """.format(encoder=cpu_encoders[codec])
     else:
-        log.error("Unknown video encoder '{}'.".format(encoder))
+        if encoder is None:
+            log.error("No video encoder configured for section '[{}]' (set 'videoencoder' to one of: cpu, vaapi, v4l2).".format(section))
+        else:
+            log.error("Unknown video encoder '{}' in section '[{}]' (accepted values: cpu, vaapi, v4l2).".format(encoder, section))
         sys.exit(-1)
 
     if options:
@@ -136,5 +139,8 @@ def construct_video_decoder_pipeline(config: VocConfigParser, section: str) -> s
     elif decoder == 'cpu':
         return cpu_decoders[codec]
     else:
-        log.error("Unknown video decoder '{}'.".format(decoder))
+        if decoder is None:
+            log.error("No video decoder configured for section '[{}]' (set 'videodecoder' to one of: cpu, vaapi).".format(section))
+        else:
+            log.error("Unknown video decoder '{}' in section '[{}]' (accepted values: cpu, vaapi).".format(decoder, section))
         exit(-1)

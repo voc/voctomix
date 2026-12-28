@@ -152,18 +152,32 @@ See :doc:`../transitions` for details.
 
 ``videodecoder``
    Decoder backend used by voctogui when displaying the preview stream.
-   Accepted values: ``cpu``, ``vaapi``.
+   **Required when** ``enabled = true``. Accepted values: ``cpu``, ``vaapi``.
 
 ``deinterlace``
    Deinterlace the preview stream before encoding. Default: ``false``.
 
 ``videocaps``
    GStreamer caps string overriding the mix's ``videocaps`` for this
-   section. Default: inherit from ``[mix] videocaps``.
+   section. It must match the encoded output of ``videocodec`` (for example
+   ``image/jpeg,...`` for ``jpeg`` or ``video/x-h264,...`` for ``h264``).
+   Default: inherit from ``[mix] videocaps``, which is raw video and is not
+   valid for encoded previews, so set this explicitly when
+   ``enabled = true``.
 
 ``audiocaps``
    GStreamer caps string overriding the mix's ``audiocaps`` for this
    section. Default: inherit from ``[mix] audiocaps``.
+
+A complete working CPU/JPEG configuration (as shipped in
+``voctocore/default-config.ini``)::
+
+   [previews]
+   enabled = true
+   videoencoder = cpu
+   videodecoder = cpu
+   videocodec = jpeg
+   videocaps = image/jpeg,width=1024,height=576,framerate=25/1
 
 
 ``[blinder]`` — stream blanker
