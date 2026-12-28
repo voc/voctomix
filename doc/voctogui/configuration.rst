@@ -237,6 +237,14 @@ These attributes can be set on any button in any toolbar section.
    Show volume sliders even when a fixed audio source is configured.
    Default: ``false``.
 
+``alwaysshowmixlevel``
+   Show the LUFS-s level meter and true-peak LEDs next to the mix video
+   preview. Default: ``true``.
+
+``goniometer``
+   Show a stereo goniometer (L/R phase scope with correlation bar) in the
+   AUDIO tab. Default: ``false``.
+
 Customising the UI style
 -------------------------
 
