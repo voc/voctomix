@@ -1,11 +1,14 @@
 import logging
 import sys
 
-from gi.repository import Gst, Gdk
+import numpy as np
+from gi.repository import Gst, Gdk, GLib
 
 from voctogui.lib.args import Args
 from voctogui.lib.config import Config
 from voctogui.lib.clock import Clock
+from voctogui.lib.loudness import (
+    ShortTermLoudness, TruePeakMeter, stream_groups)
 
 from vocto.port import Port
 from vocto.debug import gst_generate_dot
@@ -24,27 +27,33 @@ class VideoDisplay(object):
         self.level_callback = None if audio_display is None else audio_display.callback
         self.lufs_callback = (None if audio_display is None
                               else getattr(audio_display, 'lufs_callback', None))
+        self.clip_callback = (None if audio_display is None
+                              else getattr(audio_display, 'clip_callback', None))
         self.lufs_channels = 0
         self.lufs_values = []
-        self.lufs_elements = {}
         self.uses_lufs = False
+        self.lufs_sink = None
+        self.lufs_meter = None
+        self.true_peak_meter = None
+        self.lufs_latest = None
+        self.lufs_pending = False
+        self.clip_values = []
+        self.clip_latest = None
+        self.lufs_groups = None
         if has_audio and lufs_channels:
-            if Gst.ElementFactory.find('ebur128level') is None:
-                self.log.warning(
-                    'GStreamer element ebur128level is not available; '
-                    'falling back to dBFS for the track level graph')
-            else:
-                input_channels = Config.getAudioChannels()
-                self.lufs_channels = min(lufs_channels, input_channels)
-                self.lufs_values = [float('-inf')] * self.lufs_channels
-                self.lufs_elements = {
-                    'lufs-{}'.format(i): i
-                    for i in range(self.lufs_channels)
-                }
-                self.uses_lufs = self.lufs_channels > 0
-                if self.uses_lufs and audio_display is not None \
-                        and hasattr(audio_display, 'enable_track_lufs'):
-                    audio_display.enable_track_lufs()
+            input_channels = Config.getAudioChannels()
+            self.lufs_channels = min(lufs_channels, input_channels)
+            self.uses_lufs = self.lufs_channels > 0
+            self.lufs_groups = stream_groups(
+                Config.getAudioStreams(), self.lufs_channels)
+            self.lufs_values = [float('-inf')] * len(self.lufs_groups)
+            # Seed the widget so it draws the empty bars while the meter is
+            # still warming up or the track is silent (all -inf).
+            if self.uses_lufs and self.lufs_callback:
+                self.lufs_callback(list(self.lufs_values))
+            self.clip_values = [False] * len(self.lufs_groups)
+            if self.uses_lufs and self.clip_callback:
+                self.clip_callback(list(self.clip_values))
         video_decoder = None
 
         # Setup Server-Connection, Demuxing and Decoding
@@ -157,27 +166,21 @@ class VideoDisplay(object):
                     audio_pipe += """ ! fakesink
                                 """
 
-                input_channels = Config.getAudioChannels()
-                for idx in range(self.lufs_channels):
-                    row = [1.0 if ch == idx else 0.0
-                           for ch in range(input_channels)]
-                    matrix = str([row]).replace('[', '<').replace(']', '>')
-                    audio_pipe += """
+                audio_pipe += """
                     audio-tee-{name}.
                     ! queue
-                        name=queue-audio-lufs-{idx}-{name}
-                    ! audiomixmatrix
-                        in-channels={input_channels}
-                        out-channels=1
-                        matrix="{matrix}"
-                    ! ebur128level
-                        name=lufs-{idx}
-                        interval=50000000
-                        mode=short-term
-                    ! fakesink
-                    """.format(name=name, idx=idx,
-                               input_channels=input_channels,
-                               matrix=matrix)
+                        name=queue-audio-lufs-{name}
+                        leaky=downstream
+                        max-size-buffers=4
+                    ! audioconvert
+                    ! audio/x-raw,format=F32LE,layout=interleaved
+                    ! appsink
+                        name=lufs-sink-{name}
+                        emit-signals=true
+                        sync=false
+                        max-buffers=2
+                        drop=true
+                    """.format(name=name)
             else:
                 # If Playback is requested, push fo pulseaudio
                 if play_audio:
@@ -202,6 +205,11 @@ class VideoDisplay(object):
         except:
             self.log.error("Can not launch pipeline")
             sys.exit(-1)
+
+        if self.uses_lufs:
+            self.lufs_sink = self.pipeline.get_by_name(
+                'lufs-sink-{name}'.format(name=name))
+            self.lufs_sink.connect('new-sample', self.on_lufs_sample)
 
         if Args.dot:
             self.log.debug("Generating DOT image of videodisplay pipeline")
@@ -255,13 +263,58 @@ class VideoDisplay(object):
             peak = msg.get_structure().get_value('peak')
             decay = msg.get_structure().get_value('decay')
             self.level_callback(rms, peak, decay)
-        elif name in self.lufs_elements and self.lufs_callback:
-            structure = msg.get_structure()
-            if structure.get_name() == 'ebur128-level' \
-                    and structure.has_field('shortterm-loudness'):
-                self.lufs_values[self.lufs_elements[name]] = \
-                    structure.get_value('shortterm-loudness')
-                self.lufs_callback(list(self.lufs_values))
+
+    def on_lufs_sample(self, sink):
+        # Runs in the streaming thread; only the numpy measurement happens
+        # here, UI delivery is marshalled to the main loop.
+        sample = sink.emit('pull-sample')
+        if sample is None:
+            return Gst.FlowReturn.OK
+        try:
+            buf = sample.get_buffer()
+            ok, mapinfo = buf.map(Gst.MapFlags.READ)
+            if not ok:
+                return Gst.FlowReturn.OK
+            try:
+                data = np.frombuffer(mapinfo.data, dtype='<f4')
+                structure = sample.get_caps().get_structure(0)
+                channels = structure.get_value('channels')
+                rate = structure.get_value('rate')
+                if channels < self.lufs_channels:
+                    return Gst.FlowReturn.OK
+                frames = data.reshape(-1, channels)[:, :self.lufs_channels]
+                if self.lufs_meter is None:
+                    self.lufs_meter = ShortTermLoudness(
+                        rate, self.lufs_channels, groups=self.lufs_groups)
+                    self.true_peak_meter = TruePeakMeter(
+                        rate, self.lufs_channels)
+                values = self.lufs_meter.process(frames)
+                channel_clips = self.true_peak_meter.process(frames)
+                clips = [any(channel_clips[channel] for channel in group)
+                         for group in self.lufs_groups]
+            finally:
+                buf.unmap(mapinfo)
+            if (self.lufs_callback or self.clip_callback) \
+                    and (values != self.lufs_values
+                         or clips != self.clip_values):
+                self.lufs_values = values
+                self.clip_values = clips
+                self.lufs_latest = values
+                self.clip_latest = clips
+                if not self.lufs_pending:
+                    self.lufs_pending = True
+                    GLib.idle_add(self.deliver_lufs)
+        except Exception:
+            self.log.exception('Failed to measure LUFS')
+        return Gst.FlowReturn.OK
+
+    def deliver_lufs(self):
+        self.lufs_pending = False
+        if self.lufs_latest is not None and self.lufs_callback:
+            self.lufs_callback(list(self.lufs_latest))
+        if self.clip_latest is not None and self.clip_callback:
+            self.clip_callback(list(self.clip_latest))
+        return False
 
     def on_state_changed(self, bus, message):
         if message.parse_state_changed().newstate == Gst.State.PLAYING:

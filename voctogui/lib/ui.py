@@ -96,12 +96,9 @@ class Ui(UiBuilder):
             play_audio=Config.getPlayAudio(),
             lufs_channels=self.mix_audio_display.get_track_level_channels(),
         )
-        if track_level_widget is not None:
-            if self.mix_video_display.uses_lufs:
-                mix_level_display.set_target_db(-16)
-            else:
-                self.find_widget_recursive(
-                    self.win, 'mix_level_label').set_label('dBFS')
+        if track_level_widget is not None and self.mix_video_display.uses_lufs:
+            mix_level_display.set_target_db(-16)
+            mix_level_display.set_lufs_scale()
 
         for idx, livepreview in enumerate(Config.getLivePreviews()):
             if Config.getPreviewsEnabled():

@@ -29,7 +29,7 @@ def _load_audioleveldisplay():
 
 AudioLevelDisplay = _load_audioleveldisplay().AudioLevelDisplay
 
-YOFF = 3
+YOFF = AudioLevelDisplay.YOFF
 ALLOCATED_HEIGHT = 100
 TEXT_YBEARING = -7.0
 TEXT_HEIGHT = 7.2
@@ -81,11 +81,20 @@ def make_display():
         FONT_SIZE=AudioLevelDisplay.FONT_SIZE,
         TARGET_FONT_SIZE=AudioLevelDisplay.TARGET_FONT_SIZE,
         TARGET_COLOR=AudioLevelDisplay.TARGET_COLOR,
+        CLIP_COLOR=AudioLevelDisplay.CLIP_COLOR,
+        CLIP_OFF_COLOR=AudioLevelDisplay.CLIP_OFF_COLOR,
+        TOP_YOFF=AudioLevelDisplay.TOP_YOFF,
+        LED_HEIGHT=AudioLevelDisplay.LED_HEIGHT,
+        YOFF=AudioLevelDisplay.YOFF,
+        LUFS_MARKERS=AudioLevelDisplay.LUFS_MARKERS,
+        LUFS_BOTTOM_MARGIN=AudioLevelDisplay.LUFS_BOTTOM_MARGIN,
         SCALE_MARKERS=AudioLevelDisplay.SCALE_MARKERS,
         target_db=None,
         levelrms=[-20.0],
         levelpeak=[-10.0],
         leveldecay=[-10.0],
+        clips=[],
+        lufs_scale=False,
         height=-1,
         get_allocated_width=lambda: 40,
         get_allocated_height=lambda: ALLOCATED_HEIGHT,
@@ -94,7 +103,7 @@ def make_display():
     display.rms_lg = object()
     display.peak_lg = object()
     display.decay_lg = object()
-    display.gradient = lambda brightness, darkness, height: {
+    display.gradient = lambda brightness, darkness, height, lufs=False: {
         (0.25, 0.0): display.bg_lg,
         (1.0, 0.0): display.rms_lg,
         (0.75, 0.0): display.peak_lg,
@@ -102,6 +111,8 @@ def make_display():
     }[(brightness, darkness)]
     display.clamp = MethodType(AudioLevelDisplay.clamp, display)
     display.normalize_db = MethodType(AudioLevelDisplay.normalize_db, display)
+    display.gradient_stops = MethodType(
+        AudioLevelDisplay.gradient_stops, display)
     display.draw_db_marker = MethodType(AudioLevelDisplay.draw_db_marker, display)
     return display
 
@@ -146,6 +157,55 @@ def test_rms_bar_is_bright_from_bottom_to_rms_and_peak_bar_dimmer_above():
     assert (YOFF + height - peak_px, peak_px - rms_px) in by_source[display.peak_lg], (
         f"peak bar region missing; fills={cr.fills}"
     )
+
+
+def test_lufs_scale_is_linear_in_lufs():
+    display = make_display()
+    display.lufs_scale = True
+    assert display.normalize_db(float('-inf')) == 0.0
+    assert display.normalize_db(-40) == 0.0
+    assert display.normalize_db(-30) == 0.25
+    assert display.normalize_db(-20) == 0.5
+    assert display.normalize_db(-10) == 0.75
+    assert display.normalize_db(0) == 1.0
+    assert display.normalize_db(-16) == 0.6
+
+
+def test_lufs_scale_has_blue_bottom():
+    display = make_display()
+    display.lufs_scale = True
+    stops = AudioLevelDisplay.gradient_stops(display, lufs=True)
+    y25 = 1.0 - display.normalize_db(-25)
+    assert stops[0] == (0.0, 'red')
+    assert stops[-1] == (1.0, 'blue')
+    assert (y25, 'green') in stops
+    assert (y25 + 0.10, 'blue') in stops
+    assert not any(color == 'red' for position, color in stops
+                   if position > 0.5)
+
+
+def test_dbfs_scale_has_no_red_bottom():
+    display = make_display()
+    stops = AudioLevelDisplay.gradient_stops(display, lufs=False)
+    assert stops[0] == (0.0, 'red')
+    assert stops[-1] == (1.0, 'green')
+
+
+def test_clip_led_is_drawn_above_each_channel():
+    display = make_display()
+    display.clips = [True]
+    cr = FakeContext()
+
+    AudioLevelDisplay.draw_callback(display, None, cr)
+
+    lit = [fill for fill in cr.fills
+           if fill[4] == ('rgb', *AudioLevelDisplay.CLIP_COLOR)]
+    assert len(lit) == 1, f"no lit clip LED; fills={cr.fills}"
+    x, y, width, height, _ = lit[0]
+    assert x == AudioLevelDisplay.LABEL_WIDTH
+    assert y == AudioLevelDisplay.TOP_YOFF
+    assert width == AudioLevelDisplay.CHANNEL_WIDTH
+    assert height == AudioLevelDisplay.LED_HEIGHT
 
 
 def test_target_marker_is_larger_and_has_highlight_line():
