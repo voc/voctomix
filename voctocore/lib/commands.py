@@ -339,7 +339,7 @@ class ControlServerCommands(object):
         def get_overlays_title(self) -> Response:
             """respond with list of all available overlays"""
             return NotifyResponse('overlays_title',
-                                  ",".join(quote(t) for t in Config.getOverlaysTitle() or []))
+                                  ",".join(quote(str(t)) for t in Config.getOverlaysTitle() or []))
 
         def get_overlays(self) -> Response:
             return NotifyResponse('overlays',
