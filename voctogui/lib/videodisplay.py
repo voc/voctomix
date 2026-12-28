@@ -11,13 +11,15 @@ from vocto.port import Port
 from vocto.debug import gst_generate_dot
 from vocto.pretty import pretty
 from vocto.video_codecs import construct_video_decoder_pipeline
+from voctogui.lib.streamsource import construct_stream_source
+import voctogui.lib.connection as Connection
 
 
 class VideoDisplay(object):
     """Displays a Voctomix-Video-Stream into a GtkWidget"""
 
     def __init__(self, video_drawing_area, audio_display, port, name, width=None, height=None,
-                 has_audio=True, play_audio=False):
+                 has_audio=True, play_audio=False, use_srt=False):
         self.log = logging.getLogger('VideoDisplay:%s' % name)
         self.name = name
         self.video_drawing_area = video_drawing_area
@@ -25,17 +27,10 @@ class VideoDisplay(object):
         video_decoder = None
 
         # Setup Server-Connection, Demuxing and Decoding
-        pipe = """
-            tcpclientsrc
-                name=tcpsrc-{name}
-                host={host}
-                port={port}
-                blocksize=1048576
-            ! matroskademux
-                name=demux-{name}
-                """.format(name=name,
-                           host=Config.getHost(),
-                           port=port)
+        host = Connection.ip or Config.getHost()
+        pipe = construct_stream_source(
+            host, port, name, use_srt,
+            Config.getPreviewSRTLatency())
 
         if Config.getPreviewsEnabled():
             self.log.info('using encoded previews instead of raw-video')
@@ -43,6 +38,8 @@ class VideoDisplay(object):
             pipe += """
                 demux-{name}.
                 ! queue
+                    leaky=downstream
+                    max-size-time=200000000
                     name=queue-video-{name}
                 ! {video_decoder}
                 """.format(name=name,
@@ -55,6 +52,8 @@ class VideoDisplay(object):
             pipe += """
                 demux-{name}.
                 ! queue
+                    leaky=downstream
+                    max-size-time=200000000
                     name=queue-video-{name}
                 ! {previewcaps}
                 """.format(name=name,
@@ -106,11 +105,18 @@ class VideoDisplay(object):
                 'Invalid Videodisplay-System configured: %s' % videosystem
             )
 
+        if use_srt:
+            # SRT adds latency, so don't let the sink drop late frames against
+            # the core clock (sinks default to max-lateness=5ms).
+            pipe += "                sync=false\n"
+
         if has_audio:
             # add an Audio-Path through a level-Element
             pipe += """
                 demux-{name}.
                 ! queue
+                    leaky=downstream
+                    max-size-time=200000000
                     name=queue-audio-{name}
                 ! level
                     name=lvl
@@ -122,7 +128,9 @@ class VideoDisplay(object):
             if play_audio:
                 pipe += """ ! pulsesink
                                 name=audiosink-{name}
-                            """
+                                {audio_sync}
+                            """.format(name=name,
+                                       audio_sync='sync=false' if use_srt else '')
             else:
                 pipe += """ ! fakesink
                             """

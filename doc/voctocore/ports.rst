@@ -1,7 +1,8 @@
 Network Ports
 =============
 
-All ports are plain TCP unless noted otherwise.
+All ports are plain TCP unless noted otherwise. Preview outputs use SRT
+over UDP.
 
 Control and clock ports
 -----------------------
@@ -9,7 +10,7 @@ Control and clock ports
 ``9998`` (IN, UDP)
    GStreamer NetTimeProvider — clients use this to synchronise their
    pipeline clock with voctocore. Required for any client that sends or
-   receives A/V streams (TCP sources, ffmpeg sinks, voctogui previews).
+   receives A/V streams (TCP sources, ffmpeg sinks, voctogui SRT previews).
 
 ``9999`` (IN)
    Control interface. voctogui and other clients (e.g. voctoremote, voctomidi)
@@ -42,9 +43,9 @@ Mix output ports
    Mix recording output (raw Matroska A/V). Full-quality mix used for
    recording.
 
-``11100`` (OUT)
-   Mix preview output (encoded, lower resolution). Used by voctogui to display
-   the mix preview.
+``11100`` (OUT, UDP/SRT)
+   Mix preview output (encoded Matroska over SRT, lower resolution). Used by
+   voctogui to display the mix preview.
 
 Source output ports
 -------------------
@@ -53,9 +54,9 @@ Source output ports
    Raw source output mirrors. Assigned sequentially per source. Used by
    voctogui when previews are disabled and the GUI runs on the same machine.
 
-``13100+`` (OUT)
-   Encoded source previews (when ``previews/enabled = true``). Assigned
-   sequentially per source.
+``13100+`` (OUT, UDP/SRT)
+   Encoded source previews over SRT (when ``previews/enabled = true``).
+   Assigned sequentially per source.
 
 Live output ports
 -----------------
@@ -64,8 +65,8 @@ Live output ports
    Mix live output (blinder-controlled). The stream sent to live audiences;
    blanked when the blinder is active.
 
-``15100`` (OUT)
-   Mix live preview output.
+``15100`` (OUT, UDP/SRT)
+   Mix live preview output over SRT.
 
 ``15001+`` (OUT)
    Extra live source outputs (``mix/livesources``). Assigned sequentially.

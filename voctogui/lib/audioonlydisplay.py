@@ -10,32 +10,29 @@ from voctogui.lib.clock import Clock
 from vocto.port import Port
 from vocto.debug import gst_generate_dot
 from vocto.pretty import pretty
+from voctogui.lib.streamsource import construct_stream_source
+import voctogui.lib.connection as Connection
 
 class AudioOnlyDisplay(object):
     """Displays a Voctomix-AudioOnly-Stream into a GtkWidget"""
 
-    def __init__(self, audio_display, port, name, play_audio=False):
+    def __init__(self, audio_display, port, name, play_audio=False, use_srt=False):
         self.log = logging.getLogger('AudioOnlyDisplay:%s' % name)
         self.name = name
         self.level_callback = None if audio_display is None else audio_display.callback
 
         # Setup Server-Connection, Demuxing and Decoding
-        pipe = """
-            tcpclientsrc
-                name=tcpsrc-{name}
-                host={host}
-                port={port}
-                blocksize=1048576
-            ! matroskademux
-                name=demux-{name}
-                """.format(name=name,
-                           host=Config.getHost(),
-                           port=port)
+        host = Connection.ip or Config.getHost()
+        pipe = construct_stream_source(
+            host, port, name, use_srt,
+            Config.getPreviewSRTLatency())
 
         # add an Audio-Path through a level-Element
         pipe += """
             demux-{name}.
             ! queue
+                leaky=downstream
+                max-size-time=200000000
                 name=queue-audio-{name}
             ! level
                 name=lvl
@@ -47,7 +44,9 @@ class AudioOnlyDisplay(object):
         if play_audio:
             pipe += """ ! pulsesink
                             name=audiosink-{name}
-                        """
+                            {audio_sync}
+                        """.format(name=name,
+                                   audio_sync='sync=false' if use_srt else '')
         else:
             pipe += """ ! fakesink
                         """

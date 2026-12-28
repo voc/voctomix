@@ -59,7 +59,8 @@ voctogui
 --------
 
 voctogui is the graphical control interface for :ref:`voctocore`.
-It connects over TCP, displays previews of all sources and the mix, and
-provides toolbars for all mixing operations.
+It connects over TCP for control, receives preview streams over SRT,
+displays previews of all sources and the mix, and provides toolbars for all
+mixing operations.
 
 See :doc:`voctogui/index` for details.

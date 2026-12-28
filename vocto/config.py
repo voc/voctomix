@@ -438,6 +438,9 @@ class VocConfigParser(ConfigParser):
     def getPreviewsEnabled(self) -> bool:
         return self.getboolean('previews', 'enabled', fallback=False)
 
+    def getPreviewSRTLatency(self) -> int:
+        return max(0, self.getint('previews', 'srt-latency', fallback=20))
+
     def getAVRawOutputEnabled(self) -> bool:
         return self.getboolean('avrawoutput', 'enabled', fallback=True)
 

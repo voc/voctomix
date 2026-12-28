@@ -165,6 +165,11 @@ See :doc:`../transitions` for details.
    GStreamer caps string overriding the mix's ``audiocaps`` for this
    section. Default: inherit from ``[mix] audiocaps``.
 
+``srt-latency``
+   SRT latency in milliseconds used by both voctocore and voctogui for the
+   preview streams. Default: ``20``. Increase this on lossy or high-jitter
+   links.
+
 
 ``[blinder]`` — stream blanker
 -------------------------------

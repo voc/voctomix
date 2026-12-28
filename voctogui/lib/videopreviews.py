@@ -72,6 +72,9 @@ class VideoPreviewsController(object):
                                   height=self.previewSize[1],
                                   name=source.upper(),
                                   has_audio=has_audio,
+                                  use_srt=Config.getPreviewsEnabled(),
                                   )
         elif has_audio and Config.getAudioStreams().get_source_streams(source):
-            player = AudioOnlyDisplay(mix_audio_display, port=port, name=source.upper())
+            player = AudioOnlyDisplay(mix_audio_display, port=port,
+                                      name=source.upper(),
+                                      use_srt=Config.getPreviewsEnabled())

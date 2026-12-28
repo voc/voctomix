@@ -2,7 +2,8 @@ voctogui
 ========
 
 voctogui is the graphical control interface for :doc:`../voctocore/index`.
-It connects to a running voctocore instance over TCP and provides:
+It connects to a running voctocore instance over TCP for control and receives
+preview streams over SRT, providing:
 
 * Live previews of all sources and the mix
 * Source selection buttons for channels A and B

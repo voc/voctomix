@@ -85,6 +85,7 @@ class Ui(UiBuilder):
             port=Port.MIX_PREVIEW if Config.getPreviewsEnabled() else Port.MIX_OUT,
             name="MIX",
             play_audio=Config.getPlayAudio(),
+            use_srt=Config.getPreviewsEnabled(),
         )
 
         for idx, livepreview in enumerate(Config.getLivePreviews()):
