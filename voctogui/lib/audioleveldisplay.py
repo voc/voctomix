@@ -10,12 +10,17 @@ class AudioLevelDisplay(Gtk.DrawingArea):
 
     MARGIN = 4
     CHANNEL_WIDTH = 8
-    LABEL_WIDTH = 20
+    LABEL_WIDTH = 24
+    FONT_SIZE = 10
+    TARGET_FONT_SIZE = 12
+    TARGET_COLOR = (1.0, 1.0, 1.0)
+    SCALE_MARKERS = [-40, -30, -20, -10, -5, -4, -3, -2, -1]
 
     def __init__(self):
         self.levelrms = []
         self.levelpeak = []
         self.leveldecay = []
+        self.target_db = None
 
         self.height = -1
 
@@ -88,20 +93,39 @@ class AudioLevelDisplay(Gtk.DrawingArea):
             cr.fill()
 
         # draw db text-markers
-        for db in [-40, -20, -10, -5, -4, -3, -2, -1]:
-            text = str(db)
-            (xbearing, ybearing,
-             textwidth, textheight,
-             xadvance, yadvance) = cr.text_extents(text)
+        for db in self.SCALE_MARKERS:
+            self.draw_db_marker(cr, db, yoff, height)
 
-            y = self.normalize_db(db) * height
-            cr.set_source_rgb(0.5, 0.5, 0.5)
-            # center the label's glyph box vertically on its tick line
-            cr.move_to(self.LABEL_WIDTH - textwidth - 4,
-                       yoff + height - y - ybearing - textheight / 2)
-            cr.show_text(text)
+        if self.target_db is not None:
+            y = yoff + height - self.normalize_db(self.target_db) * height
+            cr.set_source_rgb(*self.TARGET_COLOR)
+            cr.rectangle(self.LABEL_WIDTH, y - 1,
+                         width - self.LABEL_WIDTH, 2)
+            cr.fill()
+            self.draw_db_marker(cr, self.target_db, yoff, height, target=True)
 
         return True
+
+    def draw_db_marker(self, cr, db, yoff, height, target=False):
+        text = str(db)
+        cr.set_font_size(self.TARGET_FONT_SIZE if target else self.FONT_SIZE)
+        (xbearing, ybearing,
+         textwidth, textheight,
+         xadvance, yadvance) = cr.text_extents(text)
+
+        y = self.normalize_db(db) * height
+        if target:
+            cr.set_source_rgb(*self.TARGET_COLOR)
+        else:
+            cr.set_source_rgb(0.5, 0.5, 0.5)
+        # center the label's glyph box vertically on its tick line
+        cr.move_to(self.LABEL_WIDTH - textwidth - 4,
+                   yoff + height - y - ybearing - textheight / 2)
+        cr.show_text(text)
+
+    def set_target_db(self, db):
+        self.target_db = db
+        self.queue_draw()
 
     def normalize_db(self, db):
         # -60db -> 1.00 (very quiet)

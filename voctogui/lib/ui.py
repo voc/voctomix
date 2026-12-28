@@ -76,7 +76,16 @@ class Ui(UiBuilder):
             self.log.warning(
                 'Can not show source previews because neither previews nor mirrors are enabled (see previews/enabled and mirrors/enabled in core configuration)')
 
-        self.mix_audio_display = AudioDisplay(audio_box, "mix", uibuilder=self)
+        mix_level_box = self.find_widget_recursive(self.win, 'mix_level_box')
+        mix_level_display = self.find_widget_recursive(self.win, 'mix_level_display')
+        track_level_widget = mix_level_display
+        if not Config.getAlwaysShowMixLevel():
+            mix_level_box.set_no_show_all(True)
+            mix_level_box.hide()
+            track_level_widget = None
+        self.mix_audio_display = AudioDisplay(
+            audio_box, "mix", uibuilder=self,
+            track_level_widget=track_level_widget)
 
         # Create Main-Video Display
         self.mix_video_display = VideoDisplay(
@@ -85,7 +94,14 @@ class Ui(UiBuilder):
             port=Port.MIX_PREVIEW if Config.getPreviewsEnabled() else Port.MIX_OUT,
             name="MIX",
             play_audio=Config.getPlayAudio(),
+            lufs_channels=self.mix_audio_display.get_track_level_channels(),
         )
+        if track_level_widget is not None:
+            if self.mix_video_display.uses_lufs:
+                mix_level_display.set_target_db(-16)
+            else:
+                self.find_widget_recursive(
+                    self.win, 'mix_level_label').set_label('dBFS')
 
         for idx, livepreview in enumerate(Config.getLivePreviews()):
             if Config.getPreviewsEnabled():

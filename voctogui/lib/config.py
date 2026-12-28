@@ -38,6 +38,9 @@ class VoctoguiConfigParser(VocConfigParser):
     def getForceFullScreen(self):
         return self.getboolean('mainwindow', 'forcefullscreen', fallback=False)
 
+    def getAlwaysShowMixLevel(self):
+        return self.getboolean('audio', 'alwaysshowmixlevel', fallback=True)
+
     def getPresetIcon(self, preset):
         return self.get(f'preset.{preset}', 'icon', fallback=None)
 

@@ -40,10 +40,12 @@ class FakeContext:
 
     def __init__(self):
         self.text_positions = {}
+        self.text_font_sizes = {}
         self.fills = []
         self._pos = None
         self._rect = None
         self._source = None
+        self._font_size = None
 
     def rectangle(self, x, y, width, height):
         self._rect = (x, y, width, height)
@@ -57,6 +59,9 @@ class FakeContext:
     def fill(self):
         self.fills.append((*self._rect, self._source))
 
+    def set_font_size(self, size):
+        self._font_size = size
+
     def text_extents(self, text):
         return (0.0, TEXT_YBEARING, 8.0, TEXT_HEIGHT, 8.0, TEXT_HEIGHT)
 
@@ -65,6 +70,7 @@ class FakeContext:
 
     def show_text(self, text):
         self.text_positions[text] = self._pos
+        self.text_font_sizes[text] = self._font_size
 
 
 def make_display():
@@ -72,6 +78,11 @@ def make_display():
         CHANNEL_WIDTH=AudioLevelDisplay.CHANNEL_WIDTH,
         MARGIN=AudioLevelDisplay.MARGIN,
         LABEL_WIDTH=AudioLevelDisplay.LABEL_WIDTH,
+        FONT_SIZE=AudioLevelDisplay.FONT_SIZE,
+        TARGET_FONT_SIZE=AudioLevelDisplay.TARGET_FONT_SIZE,
+        TARGET_COLOR=AudioLevelDisplay.TARGET_COLOR,
+        SCALE_MARKERS=AudioLevelDisplay.SCALE_MARKERS,
+        target_db=None,
         levelrms=[-20.0],
         levelpeak=[-10.0],
         leveldecay=[-10.0],
@@ -91,6 +102,7 @@ def make_display():
     }[(brightness, darkness)]
     display.clamp = MethodType(AudioLevelDisplay.clamp, display)
     display.normalize_db = MethodType(AudioLevelDisplay.normalize_db, display)
+    display.draw_db_marker = MethodType(AudioLevelDisplay.draw_db_marker, display)
     return display
 
 
@@ -101,7 +113,7 @@ def test_db_labels_are_centered_on_their_level():
     AudioLevelDisplay.draw_callback(display, None, cr)
 
     height = ALLOCATED_HEIGHT - YOFF
-    for db in [-40, -20, -10, -5, -4, -3, -2, -1]:
+    for db in [-40, -30, -20, -10, -5, -4, -3, -2, -1]:
         tick_y = YOFF + height - display.normalize_db(db) * height
         baseline_y = cr.text_positions[str(db)][1]
         glyph_center = baseline_y + TEXT_YBEARING + TEXT_HEIGHT / 2
@@ -134,3 +146,30 @@ def test_rms_bar_is_bright_from_bottom_to_rms_and_peak_bar_dimmer_above():
     assert (YOFF + height - peak_px, peak_px - rms_px) in by_source[display.peak_lg], (
         f"peak bar region missing; fills={cr.fills}"
     )
+
+
+def test_target_marker_is_larger_and_has_highlight_line():
+    display = make_display()
+    display.target_db = -16
+    cr = FakeContext()
+
+    AudioLevelDisplay.draw_callback(display, None, cr)
+
+    assert "-30" in cr.text_positions
+    assert "-16" in cr.text_positions
+    assert cr.text_font_sizes["-16"] > cr.text_font_sizes["-30"]
+
+    height = ALLOCATED_HEIGHT - YOFF
+    tick_y = YOFF + height - display.normalize_db(-16) * height
+    target_fills = [
+        fill for fill in cr.fills
+        if fill[4] == ('rgb', *display.TARGET_COLOR)
+    ]
+    assert any(
+        abs((y + rect_height / 2) - tick_y) < 1e-6
+        for x, y, width, rect_height, source in target_fills
+    ), f"no target line at -16 dB; fills={cr.fills}"
+
+    baseline_y = cr.text_positions["-16"][1]
+    glyph_center = baseline_y + TEXT_YBEARING + TEXT_HEIGHT / 2
+    assert abs(glyph_center - tick_y) < 1e-6

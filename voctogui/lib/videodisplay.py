@@ -17,11 +17,34 @@ class VideoDisplay(object):
     """Displays a Voctomix-Video-Stream into a GtkWidget"""
 
     def __init__(self, video_drawing_area, audio_display, port, name, width=None, height=None,
-                 has_audio=True, play_audio=False):
+                 has_audio=True, play_audio=False, lufs_channels=0):
         self.log = logging.getLogger('VideoDisplay:%s' % name)
         self.name = name
         self.video_drawing_area = video_drawing_area
         self.level_callback = None if audio_display is None else audio_display.callback
+        self.lufs_callback = (None if audio_display is None
+                              else getattr(audio_display, 'lufs_callback', None))
+        self.lufs_channels = 0
+        self.lufs_values = []
+        self.lufs_elements = {}
+        self.uses_lufs = False
+        if has_audio and lufs_channels:
+            if Gst.ElementFactory.find('ebur128level') is None:
+                self.log.warning(
+                    'GStreamer element ebur128level is not available; '
+                    'falling back to dBFS for the track level graph')
+            else:
+                input_channels = Config.getAudioChannels()
+                self.lufs_channels = min(lufs_channels, input_channels)
+                self.lufs_values = [float('-inf')] * self.lufs_channels
+                self.lufs_elements = {
+                    'lufs-{}'.format(i): i
+                    for i in range(self.lufs_channels)
+                }
+                self.uses_lufs = self.lufs_channels > 0
+                if self.uses_lufs and audio_display is not None \
+                        and hasattr(audio_display, 'enable_track_lufs'):
+                    audio_display.enable_track_lufs()
         video_decoder = None
 
         # Setup Server-Connection, Demuxing and Decoding
@@ -108,7 +131,7 @@ class VideoDisplay(object):
 
         if has_audio:
             # add an Audio-Path through a level-Element
-            pipe += """
+            audio_pipe = """
                 demux-{name}.
                 ! queue
                     name=queue-audio-{name}
@@ -118,14 +141,54 @@ class VideoDisplay(object):
                 ! audioconvert
                 """
 
-            # If Playback is requested, push fo pulseaudio
-            if play_audio:
-                pipe += """ ! pulsesink
-                                name=audiosink-{name}
-                            """
+            if self.lufs_channels:
+                audio_pipe += """
+                ! tee
+                    name=audio-tee-{name}
+                audio-tee-{name}.
+                ! queue
+                    name=queue-audio-play-{name}
+                """
+                if play_audio:
+                    audio_pipe += """ ! pulsesink
+                                    name=audiosink-{name}
+                                """
+                else:
+                    audio_pipe += """ ! fakesink
+                                """
+
+                input_channels = Config.getAudioChannels()
+                for idx in range(self.lufs_channels):
+                    row = [1.0 if ch == idx else 0.0
+                           for ch in range(input_channels)]
+                    matrix = str([row]).replace('[', '<').replace(']', '>')
+                    audio_pipe += """
+                    audio-tee-{name}.
+                    ! queue
+                        name=queue-audio-lufs-{idx}-{name}
+                    ! audiomixmatrix
+                        in-channels={input_channels}
+                        out-channels=1
+                        matrix="{matrix}"
+                    ! ebur128level
+                        name=lufs-{idx}
+                        interval=50000000
+                        mode=short-term
+                    ! fakesink
+                    """.format(name=name, idx=idx,
+                               input_channels=input_channels,
+                               matrix=matrix)
             else:
-                pipe += """ ! fakesink
-                            """
+                # If Playback is requested, push fo pulseaudio
+                if play_audio:
+                    audio_pipe += """ ! pulsesink
+                                    name=audiosink-{name}
+                                """
+                else:
+                    audio_pipe += """ ! fakesink
+                                """
+
+            pipe += audio_pipe
             pipe = pipe.format(name=name,
                                acaps=Config.getAudioCaps(),
                                port=port,
@@ -186,11 +249,19 @@ class VideoDisplay(object):
             "volume", 1 if mute else 0)
 
     def on_level(self, bus, msg):
-        if self.level_callback and msg.src.name == 'lvl':
+        name = msg.src.name
+        if name == 'lvl' and self.level_callback:
             rms = msg.get_structure().get_value('rms')
             peak = msg.get_structure().get_value('peak')
             decay = msg.get_structure().get_value('decay')
             self.level_callback(rms, peak, decay)
+        elif name in self.lufs_elements and self.lufs_callback:
+            structure = msg.get_structure()
+            if structure.get_name() == 'ebur128-level' \
+                    and structure.has_field('shortterm-loudness'):
+                self.lufs_values[self.lufs_elements[name]] = \
+                    structure.get_value('shortterm-loudness')
+                self.lufs_callback(list(self.lufs_values))
 
     def on_state_changed(self, bus, message):
         if message.parse_state_changed().newstate == Gst.State.PLAYING:
