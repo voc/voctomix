@@ -61,6 +61,7 @@ class AVPreviewOutput(AVIONode):
                         max-size-time=100000000
                         name=queue-preview-audio-{source}
                     ! audioconvert
+                    ! audio/x-raw,channel-mask=(bitmask)0
                     ! opusenc bitrate=128000
                     ! opusparse
                     ! queue
