@@ -5,7 +5,7 @@ description = "voctomix is a video mixing software, written in python."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "numpy<2.0",
+    "numpy<2.7",
     "scipy>=1.15.2",
     "scipy-stubs>=1.15.2.1",
     "prometheus-client>=0.25.0",
