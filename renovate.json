@@ -1,0 +1,41 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "automerge": false,
+  "separateMajorMinor": true,
+  "separateMinorPatch": false,
+  "packageRules": [
+    {
+      "description": "Pin Python to 3.13 to keep aligned with production; do not update it",
+      "matchManagers": ["python-version"],
+      "enabled": false
+    },
+    {
+      "description": "Do not update the Python version in setup-python GitHub Actions steps",
+      "matchManagers": ["github-actions"],
+      "matchDepNames": ["python"],
+      "enabled": false
+    },
+    {
+      "description": "Group GitHub Actions minor and patch updates into one automerged PR",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "GitHub Actions dependencies (non-major)",
+      "groupSlug": "github-actions-minor-patch",
+      "automerge": true
+    },
+    {
+      "description": "Group pip requirements minor and patch updates into one automerged PR",
+      "matchManagers": ["pip_requirements"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "pip requirements (non-major)",
+      "groupSlug": "pip-minor-patch",
+      "automerge": true
+    },
+    {
+      "description": "Keep major updates ungrouped, one PR per dependency, and never automerge",
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    }
+  ]
+}

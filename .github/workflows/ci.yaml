@@ -40,10 +40,7 @@ jobs:
       - name: Set up python
         uses: actions/setup-python@v6
         with:
-          # Pin to the Python version used in production. Resolving
-          # requires-python from pyproject.toml picked the newest stable
-          # release, which broke the numpy<2.0/scipy wheels.
-          python-version: '3.13'
+          python-version-file: .python-version
 
       - name: Install project dependencies
         run: |
