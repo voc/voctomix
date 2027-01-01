@@ -4,19 +4,35 @@ import sys
 from types import MethodType, SimpleNamespace
 
 
+_GI_STATIC_MODULES = ('gobject', 'glib', 'gio', 'gtk', 'gtk.gdk')
+
+
 def _load_audioleveldisplay():
     """Import the module with the real gi package.
 
     voctocore.tests puts a mocked `gi` package on sys.path when the whole test
     suite is collected, which would replace the Gtk base class of
-    AudioLevelDisplay with a mock. Hide the mock while importing this module.
+    AudioLevelDisplay with a mock. If the mock is active, replace it with the
+    real gi package and keep it loaded: gi registers GTypes on import and
+    cannot be imported a second time in the same process.
     """
     mock_path = os.path.abspath(os.path.join(
         os.path.dirname(__file__), '..', '..', 'voctocore', 'tests', '__mock__'))
-    saved_modules = {
-        name: sys.modules.pop(name)
-        for name in [m for m in sys.modules if m == 'gi' or m.startswith('gi.')]
-    }
+    gi_module = sys.modules.get('gi')
+    gi_file = os.path.abspath(getattr(gi_module, '__file__', '') or '')
+    if gi_module is not None and not gi_file.startswith(mock_path):
+        # The real gi package is already loaded.
+        sys.modules.pop('voctogui.lib.audioleveldisplay', None)
+        return importlib.import_module('voctogui.lib.audioleveldisplay')
+
+    if gi_module is not None:
+        for name in [m for m in sys.modules if m == 'gi' or m.startswith('gi.')]:
+            sys.modules.pop(name)
+        # gi 3.50+ installs dummy modules under these names and refuses to
+        # import while they are present.
+        for name in _GI_STATIC_MODULES:
+            sys.modules.pop(name, None)
+
     saved_path = list(sys.path)
     sys.path[:] = [p for p in sys.path if os.path.abspath(p or os.getcwd()) != mock_path]
     try:
@@ -24,7 +40,6 @@ def _load_audioleveldisplay():
         return importlib.import_module('voctogui.lib.audioleveldisplay')
     finally:
         sys.path[:] = saved_path
-        sys.modules.update(saved_modules)
 
 
 AudioLevelDisplay = _load_audioleveldisplay().AudioLevelDisplay
@@ -89,6 +104,7 @@ def make_display():
         LUFS_MARKERS=AudioLevelDisplay.LUFS_MARKERS,
         LUFS_BOTTOM_MARGIN=AudioLevelDisplay.LUFS_BOTTOM_MARGIN,
         SCALE_MARKERS=AudioLevelDisplay.SCALE_MARKERS,
+        SCALE_STOPS=AudioLevelDisplay.SCALE_STOPS,
         target_db=None,
         levelrms=[-20.0],
         levelpeak=[-10.0],
