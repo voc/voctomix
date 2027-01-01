@@ -7,7 +7,7 @@
   "packageRules": [
     {
       "description": "Pin Python to 3.13 to keep aligned with production; do not update it",
-      "matchManagers": ["python-version"],
+      "matchManagers": ["pyenv"],
       "enabled": false
     },
     {
