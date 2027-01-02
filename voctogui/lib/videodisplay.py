@@ -17,6 +17,41 @@ from vocto.pretty import pretty
 from vocto.video_codecs import construct_video_decoder_pipeline
 
 
+class _FixedSizeBin(Gtk.Bin):
+    """Container that allocates its child at a fixed size and reports that
+    size as its preferred size.
+
+    GtkGstWidget (from gtksink) reports the video's natural resolution as its
+    preferred size, which makes a GtkBox grow preview thumbnails to fill the
+    available height. Wrapping it in this container keeps the size fixed.
+    """
+
+    def __init__(self, child: Gtk.Widget, width: int, height: int):
+        super().__init__()
+        self._width = width
+        self._height = height
+        self.add(child)
+        self.set_size_request(width, height)
+
+    def do_get_preferred_width(self) -> tuple[int, int]:
+        return self._width, self._width
+
+    def do_get_preferred_height(self) -> tuple[int, int]:
+        return self._height, self._height
+
+    def do_size_allocate(self, allocation: Gdk.Rectangle) -> None:
+        self.set_allocation(allocation)
+        child = self.get_child()
+        if child is not None:
+            rect = Gdk.Rectangle()
+            rect.x = allocation.x
+            rect.y = allocation.y
+            rect.width = self._width
+            rect.height = self._height
+            child.size_allocate(rect)
+            child.set_clip(rect)
+
+
 class VideoDisplay(object):
     """Displays a Voctomix-Video-Stream into a GtkWidget"""
 
@@ -243,7 +278,12 @@ class VideoDisplay(object):
             gtk_widget = imagesink_elem.props.widget
 
             w, h = self.video_drawing_area.get_size_request()
-            if w > 0 or h > 0:
+            if w > 0 and h > 0:
+                # Fixed-size thumbnails (source previews): keep the requested
+                # size instead of gtksink's natural video size.
+                gtk_widget.set_size_request(w, h)
+                gtk_widget = _FixedSizeBin(gtk_widget, w, h)
+            elif w > 0 or h > 0:
                 gtk_widget.set_size_request(w, h)
 
             parent = self.video_drawing_area.get_parent()
@@ -262,7 +302,7 @@ class VideoDisplay(object):
 
             gtk_widget.set_hexpand(self.video_drawing_area.get_hexpand())
             gtk_widget.set_vexpand(self.video_drawing_area.get_vexpand())
-            gtk_widget.show()
+            gtk_widget.show_all()
             self.video_drawing_area = gtk_widget
 
         self.video_drawing_area.add_events(
