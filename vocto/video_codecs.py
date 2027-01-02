@@ -68,6 +68,18 @@ else:
     cpu_decoders['mpeg2'] = """ video/mpeg,mpegversion=2
         ! avdec_mpeg2video"""
 
+videotoolbox_encoders = {
+    'h264': 'vtenc_h264 realtime=true allow-frame-reordering=false',
+    'h265': 'vtenc_h265 realtime=true allow-frame-reordering=false',
+}
+
+videotoolbox_decoders = {
+    'h264': """ video/x-h264
+                ! h264parse ! vtdec""",
+    'h265': """ video/x-hevc
+                ! h265parse ! vtdec""",
+}
+
 
 def construct_video_encoder_pipeline(config: VocConfigParser, section: str) -> str:
     encoder = config.getVideoEncoder(section)
@@ -111,11 +123,20 @@ def construct_video_encoder_pipeline(config: VocConfigParser, section: str) -> s
                         ! videoscale
                         ! {encoder}
                         """.format(encoder=cpu_encoders[codec])
+
+    elif encoder == 'videotoolbox':
+        if codec not in videotoolbox_encoders:
+            log.error("Unknown codec '{}' for video encoder '{}'.".format(codec, encoder))
+            sys.exit(-1)
+        pipeline += """ ! videorate
+                        ! videoscale
+                        ! {encoder}
+                        """.format(encoder=videotoolbox_encoders[codec])
     else:
         if encoder is None:
-            log.error("No video encoder configured for section '[{}]' (set 'videoencoder' to one of: cpu, vaapi, v4l2).".format(section))
+            log.error("No video encoder configured for section '[{}]' (set 'videoencoder' to one of: cpu, vaapi, v4l2, videotoolbox).".format(section))
         else:
-            log.error("Unknown video encoder '{}' in section '[{}]' (accepted values: cpu, vaapi, v4l2).".format(encoder, section))
+            log.error("Unknown video encoder '{}' in section '[{}]' (accepted values: cpu, vaapi, v4l2, videotoolbox).".format(encoder, section))
         sys.exit(-1)
 
     if options:
@@ -138,9 +159,14 @@ def construct_video_decoder_pipeline(config: VocConfigParser, section: str) -> s
         return vaapi_decoders[codec]
     elif decoder == 'cpu':
         return cpu_decoders[codec]
+    elif decoder == 'videotoolbox':
+        if codec not in videotoolbox_decoders:
+            log.error("Unknown codec '{}' for video decoder '{}'.".format(codec, decoder))
+            sys.exit(-1)
+        return videotoolbox_decoders[codec]
     else:
         if decoder is None:
-            log.error("No video decoder configured for section '[{}]' (set 'videodecoder' to one of: cpu, vaapi).".format(section))
+            log.error("No video decoder configured for section '[{}]' (set 'videodecoder' to one of: cpu, vaapi, videotoolbox).".format(section))
         else:
-            log.error("Unknown video decoder '{}' in section '[{}]' (accepted values: cpu, vaapi).".format(decoder, section))
+            log.error("Unknown video decoder '{}' in section '[{}]' (accepted values: cpu, vaapi, videotoolbox).".format(decoder, section))
         exit(-1)
