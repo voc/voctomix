@@ -222,7 +222,7 @@ These attributes can be set on any button in any toolbar section.
 
 ``system``
    GStreamer video display system used to render preview thumbnails.
-   Default: ``gl``. Accepted values: ``gl``, ``xv``, ``x``, ``vaapi``
+   Default: ``gl``. Accepted values: ``gl``, ``xv``, ``x``, ``vaapi``, ``gtk``
 
 ``[audio]`` — audio playback
 -----------------------------

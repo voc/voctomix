@@ -139,6 +139,7 @@ See :doc:`../transitions` for details.
    * ``cpu`` — software encoder
    * ``vaapi`` — Intel/AMD hardware encoder
    * ``v4l2`` — V4L2 hardware encoder
+   * ``videotoolbox`` — macOS VideoToolbox hardware encoder
 
 ``videocodec``
    Codec name with optional comma-separated GStreamer element properties.
@@ -152,7 +153,8 @@ See :doc:`../transitions` for details.
 
 ``videodecoder``
    Decoder backend used by voctogui when displaying the preview stream.
-   **Required when** ``enabled = true``. Accepted values: ``cpu``, ``vaapi``.
+   **Required when** ``enabled = true``. Accepted values: ``cpu``, ``vaapi``,
+   ``videotoolbox``.
 
 ``deinterlace``
    Deinterlace the preview stream before encoding. Default: ``false``.
